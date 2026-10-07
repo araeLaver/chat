@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, StyleSheet, Image} from 'react-native';
+import {View, Text, StyleSheet, Image, TouchableOpacity} from 'react-native';
 import {format} from 'date-fns';
 import {Avatar} from '../common/Avatar';
 import type {ChatMessage} from '../../types';
@@ -9,6 +9,7 @@ interface MessageBubbleProps {
   isOwn: boolean;
   showAvatar: boolean;
   showTime: boolean;
+  onLongPress?: (message: ChatMessage) => void;
 }
 
 export function MessageBubble({
@@ -16,10 +17,12 @@ export function MessageBubble({
   isOwn,
   showAvatar,
   showTime,
+  onLongPress,
 }: MessageBubbleProps) {
   const isSystem = message.type === 'system';
   const isImage = message.type === 'image' || message.mimeType?.startsWith('image/');
   const isFile = message.type === 'file' && !isImage;
+  const isEdited = Boolean((message as any).editedAt || (message as any).isEdited);
 
   if (isSystem) {
     return (
@@ -49,7 +52,9 @@ export function MessageBubble({
           <Text style={styles.senderName}>{message.sender}</Text>
         )}
 
-        <View
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onLongPress={() => onLongPress?.(message)}
           style={[
             styles.bubble,
             isOwn ? styles.ownBubble : styles.otherBubble,
@@ -95,15 +100,16 @@ export function MessageBubble({
               {message.content}
             </Text>
           )}
-        </View>
+        </TouchableOpacity>
 
-        {/* Time and read status */}
+        {/* Time, edited status, and read status */}
         {showTime && (
           <View
             style={[
               styles.metaContainer,
               isOwn && styles.ownMetaContainer,
             ]}>
+            {isEdited && <Text style={styles.editedText}>수정됨 </Text>}
             <Text style={styles.timeText}>{timeStr}</Text>
             {isOwn && message.isRead && (
               <Text style={styles.readStatus}>✓✓</Text>
@@ -136,14 +142,15 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   bubbleWrapper: {
-    maxWidth: '70%',
+    maxWidth: '72%',
   },
   ownBubbleWrapper: {
     alignItems: 'flex-end',
   },
   senderName: {
     fontSize: 12,
-    color: '#666',
+    color: '#24A1DE',
+    fontWeight: '600',
     marginBottom: 2,
     marginLeft: 4,
   },
@@ -154,17 +161,17 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   ownBubble: {
-    backgroundColor: '#FEE500',
+    backgroundColor: '#24A1DE',
     borderTopRightRadius: 4,
   },
   otherBubble: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 4,
   },
   replyPreview: {
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: 'rgba(0,0,0,0.08)',
     borderLeftWidth: 2,
-    borderLeftColor: '#3C1E1E',
+    borderLeftColor: '#FFFFFF',
     paddingHorizontal: 8,
     paddingVertical: 4,
     marginBottom: 4,
@@ -172,12 +179,12 @@ const styles = StyleSheet.create({
   },
   replyName: {
     fontSize: 11,
-    color: '#3C1E1E',
+    color: '#17212B',
     fontWeight: 'bold',
   },
   replyContent: {
     fontSize: 11,
-    color: '#666',
+    color: '#555',
   },
   messageImage: {
     width: 200,
@@ -189,17 +196,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: 'rgba(0,0,0,0.08)',
     borderRadius: 8,
   },
   fileName: {
     fontSize: 14,
-    color: '#333',
+    color: '#17212B',
     fontWeight: '500',
   },
   fileSize: {
     fontSize: 12,
-    color: '#999',
+    color: '#708499',
     marginLeft: 8,
   },
   messageText: {
@@ -207,10 +214,10 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   ownMessageText: {
-    color: '#3C1E1E',
+    color: '#FFFFFF',
   },
   otherMessageText: {
-    color: '#333',
+    color: '#17212B',
   },
   metaContainer: {
     flexDirection: 'row',
@@ -221,13 +228,18 @@ const styles = StyleSheet.create({
     marginRight: 4,
     marginLeft: 0,
   },
+  editedText: {
+    fontSize: 10,
+    color: '#708499',
+    fontStyle: 'italic',
+  },
   timeText: {
     fontSize: 10,
-    color: '#999',
+    color: '#708499',
   },
   readStatus: {
     fontSize: 10,
-    color: '#4A90D9',
+    color: '#24A1DE',
     marginLeft: 4,
   },
   systemContainer: {
@@ -236,8 +248,8 @@ const styles = StyleSheet.create({
   },
   systemText: {
     fontSize: 12,
-    color: '#999',
-    backgroundColor: '#f0f0f0',
+    color: '#708499',
+    backgroundColor: '#E4ECF2',
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,

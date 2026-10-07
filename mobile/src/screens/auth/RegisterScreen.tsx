@@ -120,7 +120,7 @@ export function RegisterScreen({navigation}: Props) {
             onPress={handleRegister}
             disabled={isLoading}>
             {isLoading ? (
-              <ActivityIndicator color="#FEE500" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.primaryButtonText}>가입하기</Text>
             )}
@@ -143,7 +143,7 @@ export function RegisterScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
     flexGrow: 1,
@@ -157,22 +157,22 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#3C1E1E',
+    color: '#24A1DE',
     textAlign: 'center',
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 14,
-    color: '#666',
+    color: '#708499',
     textAlign: 'center',
     marginBottom: 24,
   },
   input: {
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#F1F4F8',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
-    color: '#333',
+    color: '#17212B',
   },
   button: {
     borderRadius: 12,
@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryButton: {
-    backgroundColor: '#3C1E1E',
+    backgroundColor: '#24A1DE',
     marginTop: 16,
   },
   primaryButtonText: {
-    color: '#FEE500',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   linkButtonText: {
-    color: '#3C1E1E',
+    color: '#24A1DE',
     fontSize: 14,
   },
 });

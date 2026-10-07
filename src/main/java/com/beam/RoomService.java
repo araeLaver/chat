@@ -40,18 +40,32 @@ public class RoomService {
     @CacheEvict(value = "chatRooms", key = "'userRooms:' + #creatorId")
     public RoomEntity createRoom(Long creatorId, String roomName, String description,
                                   RoomEntity.RoomType roomType, Integer maxMembers) {
+        return createRoom(creatorId, roomName, description, roomType, maxMembers, null, false);
+    }
+
+    @Transactional
+    @CacheEvict(value = "chatRooms", key = "'userRooms:' + #creatorId")
+    public RoomEntity createRoom(Long creatorId, String roomName, String description,
+                                  RoomEntity.RoomType roomType, Integer maxMembers,
+                                  String handle, Boolean disableForwarding) {
 
         // Verify user exists
         userRepository.findById(creatorId)
             .orElseThrow(() -> UserException.notFound(creatorId));
+
+        String normalizedHandle = (handle != null && !handle.isBlank())
+            ? (handle.startsWith("@") ? handle.trim() : "@" + handle.trim())
+            : null;
 
         RoomEntity room = RoomEntity.builder()
             .roomName(roomName)
             .description(description)
             .roomType(roomType != null ? roomType : RoomEntity.RoomType.PUBLIC)
             .createdBy(creatorId)
-            .maxMembers(maxMembers != null ? maxMembers : 100)
+            .maxMembers(maxMembers != null ? maxMembers : (roomType == RoomEntity.RoomType.CHANNEL ? 100000 : 100))
             .currentMembers(1)
+            .handle(normalizedHandle)
+            .disableForwarding(disableForwarding != null ? disableForwarding : (roomType == RoomEntity.RoomType.SECRET))
             .isActive(true)
             .build();
 
@@ -252,6 +266,13 @@ public class RoomService {
             }
         }
 
+        // 텔레그램식 단방향 채널(CHANNEL): OWNER 및 ADMIN만 게시 가능
+        if (room.getRoomType() == RoomEntity.RoomType.CHANNEL &&
+            sender.getRole() != RoomMemberEntity.MemberRole.OWNER &&
+            sender.getRole() != RoomMemberEntity.MemberRole.ADMIN) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
         // 암호화 적용
         String messageContent = content;
         boolean isEncrypted = false;
@@ -259,6 +280,10 @@ public class RoomService {
             messageContent = encryptionService.encryptGroupMessage(content, roomId);
             isEncrypted = true;
         }
+
+        MessageSecurityType securityType = (room.getRoomType() == RoomEntity.RoomType.SECRET)
+            ? MessageSecurityType.SECRET
+            : MessageSecurityType.NORMAL;
 
         GroupMessageEntity message = GroupMessageEntity.builder()
             .roomId(roomId)
@@ -268,7 +293,7 @@ public class RoomService {
             .timestamp(LocalDateTime.now())
             .readCount(0)
             .isEncrypted(isEncrypted)
-            .securityType(MessageSecurityType.NORMAL)
+            .securityType(securityType)
             .build();
 
         message = groupMessageRepository.save(message);
@@ -291,6 +316,125 @@ public class RoomService {
         roomMemberRepository.saveAll(members);
 
         return message;
+    }
+
+    /**
+     * 공개 그룹 또는 채널(PUBLIC, CHANNEL)에 즉시 참여/구독
+     */
+    @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = "chatRooms", key = "'members:' + #roomId"),
+        @CacheEvict(value = "chatRooms", key = "'userRooms:' + #userId")
+    })
+    public RoomEntity joinPublicRoom(Long roomId, Long userId) {
+        RoomEntity room = roomRepository.findByIdAndIsActiveTrue(roomId)
+            .orElseThrow(() -> RoomException.notFound(roomId));
+
+        if (room.getRoomType() != RoomEntity.RoomType.PUBLIC &&
+            room.getRoomType() != RoomEntity.RoomType.CHANNEL) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
+        if (roomMemberRepository.existsByRoomIdAndUserIdAndIsActiveTrue(roomId, userId)) {
+            return room;
+        }
+
+        if (room.getCurrentMembers() >= room.getMaxMembers()) {
+            throw RoomException.roomFull(roomId);
+        }
+
+        RoomMemberEntity newMember = RoomMemberEntity.builder()
+            .roomId(roomId)
+            .userId(userId)
+            .role(RoomMemberEntity.MemberRole.MEMBER)
+            .isActive(true)
+            .build();
+
+        roomMemberRepository.save(newMember);
+        room.incrementMemberCount();
+        return roomRepository.save(room);
+    }
+
+    /**
+     * 텔레그램 '저장된 메시지(Saved Messages)' - 나만의 개인 클라우드 보관함 자동 생성/조회
+     */
+    @Transactional
+    @CacheEvict(value = "chatRooms", key = "'userRooms:' + #userId")
+    public RoomEntity getOrCreateSavedMessagesRoom(Long userId) {
+        return roomRepository.findFirstByCreatedByAndRoomNameAndIsActiveTrue(userId, "Saved Messages")
+            .orElseGet(() -> createRoom(
+                userId,
+                "Saved Messages",
+                "나만의 클라우드 메모 및 파일 보관함",
+                RoomEntity.RoomType.PRIVATE,
+                1,
+                null,
+                false
+            ));
+    }
+
+    /**
+     * 메시지 실시간 수정 (Edit Message)
+     */
+    @Transactional
+    @CacheEvict(value = "messages", key = "#roomId")
+    public GroupMessageEntity editMessage(Long roomId, Long messageId, Long userId, String newContent) {
+        GroupMessageEntity message = groupMessageRepository.findById(messageId)
+            .orElseThrow(() -> new IllegalArgumentException("메시지를 찾을 수 없습니다: " + messageId));
+
+        if (!message.getRoomId().equals(roomId)) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
+        if (!message.getSenderId().equals(userId)) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
+        if (Boolean.TRUE.equals(message.getIsDeleted())) {
+            throw new IllegalArgumentException("삭제된 메시지는 수정할 수 없습니다");
+        }
+
+        String updatedContent = newContent;
+        if (encryptionService.isEncryptionEnabled() && newContent != null) {
+            updatedContent = encryptionService.encryptGroupMessage(newContent, roomId);
+            message.setIsEncrypted(true);
+        } else {
+            message.setIsEncrypted(false);
+        }
+
+        message.setContent(updatedContent);
+        message.setEditedAt(LocalDateTime.now());
+        return groupMessageRepository.save(message);
+    }
+
+    /**
+     * 양방향 메시지 완전 삭제 (Delete for Everyone / Unsend)
+     */
+    @Transactional
+    @CacheEvict(value = "messages", key = "#roomId")
+    public void deleteMessageForEveryone(Long roomId, Long messageId, Long userId) {
+        GroupMessageEntity message = groupMessageRepository.findById(messageId)
+            .orElseThrow(() -> new IllegalArgumentException("메시지를 찾을 수 없습니다: " + messageId));
+
+        if (!message.getRoomId().equals(roomId)) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
+        RoomMemberEntity member = roomMemberRepository.findByRoomIdAndUserIdAndIsActiveTrue(roomId, userId)
+            .orElseThrow(() -> RoomException.notMember(roomId, userId));
+
+        boolean isSender = message.getSenderId().equals(userId);
+        boolean isAdminOrOwner = (member.getRole() == RoomMemberEntity.MemberRole.OWNER ||
+                                  member.getRole() == RoomMemberEntity.MemberRole.ADMIN);
+
+        if (!isSender && !isAdminOrOwner) {
+            throw RoomException.permissionDenied(roomId);
+        }
+
+        message.setIsDeleted(true);
+        message.setDeletedAt(LocalDateTime.now());
+        message.setContent("");
+        groupMessageRepository.save(message);
     }
 
     @Transactional(readOnly = true)

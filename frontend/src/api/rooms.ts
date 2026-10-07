@@ -56,7 +56,28 @@ export const roomsApi = {
 
   // 멤버 목록
   getMembers: async (roomId: string): Promise<RoomUser[]> => {
-    const response = await apiClient.get<RoomUser[]>(`/api/rooms/${roomId}/members`);
+    const response = await apiClient.get<RoomUser[]>(`/api/v1/rooms/${roomId}/members`);
     return response.data;
+  },
+
+  // 공개방 / 채널 즉시 참여 (구독)
+  joinRoom: async (roomId: number | string): Promise<void> => {
+    await apiClient.post(`/api/v1/rooms/${roomId}/join`);
+  },
+
+  // 저장된 메시지 (Saved Messages - 개인 클라우드 보관함) 조회/자동생성
+  getSavedMessagesRoom: async (): Promise<ChatRoom> => {
+    const response = await apiClient.get<ChatRoom>('/api/v1/rooms/saved-messages');
+    return response.data;
+  },
+
+  // 메시지 실시간 수정
+  editMessage: async (roomId: number | string, messageId: number, content: string): Promise<void> => {
+    await apiClient.put(`/api/v1/rooms/${roomId}/messages/${messageId}`, { content });
+  },
+
+  // 양방향 메시지 완전 회수 (Delete for Everyone)
+  deleteMessageForEveryone: async (roomId: number | string, messageId: number): Promise<void> => {
+    await apiClient.delete(`/api/v1/rooms/${roomId}/messages/${messageId}`);
   },
 };

@@ -28,6 +28,19 @@ export const roomsApi = {
   deleteRoom: async (roomId: string): Promise<void> => {
     await apiClient.delete(`/api/v1/rooms/${roomId}`);
   },
+
+  getSavedMessagesRoom: async (): Promise<ChatRoom> => {
+    const response = await apiClient.get<ChatRoom>('/api/v1/rooms/saved-messages');
+    return response.data;
+  },
+
+  editMessage: async (roomId: string, messageId: number, content: string): Promise<void> => {
+    await apiClient.put(`/api/v1/rooms/${roomId}/messages/${messageId}`, {content});
+  },
+
+  deleteMessageForEveryone: async (roomId: string, messageId: number): Promise<void> => {
+    await apiClient.delete(`/api/v1/rooms/${roomId}/messages/${messageId}`);
+  },
 };
 
 export default roomsApi;

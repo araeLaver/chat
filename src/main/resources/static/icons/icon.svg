@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="beamGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#1E3A8A" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Background rounded rect -->
+  <rect width="512" height="512" rx="128" fill="url(#beamGradient)" />
+
+  <!-- Main Chat Bubble Shape -->
+  <g filter="url(#shadow)">
+    <path d="M128 176 C128 132 164 96 208 96 L304 96 C348 96 384 132 384 176 L384 288 C384 332 348 368 304 368 L240 368 L176 416 L176 368 L208 368 C164 368 128 332 128 288 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- Signal / Beam Waves inside -->
+  <circle cx="216" cy="232" r="16" fill="#2563EB" />
+  <circle cx="256" cy="232" r="16" fill="#4F46E5" />
+  <circle cx="296" cy="232" r="16" fill="#3B82F6" />
+
+  <!-- Lightning / Beam accent -->
+  <path d="M246 140 L280 180 L256 186 L270 216 L236 176 L258 170 Z" fill="#FBBF24" />
+</svg>

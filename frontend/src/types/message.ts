@@ -60,6 +60,10 @@ export interface ChatMessage {
 
   // 멘션
   mentions?: string[];
+
+  // 수정 상태 (텔레그램 스타일)
+  editedAt?: string;
+  isEdited?: boolean;
 }
 
 export interface MessageReaction {
@@ -77,6 +81,7 @@ export interface MessageEntity {
   roomId: string;
   messageType: string;
   timestamp: string;
+  editedAt?: string;
   isEncrypted: boolean;
   securityType: SecurityType;
   sourceLanguage?: string;

@@ -62,7 +62,7 @@ jobs:
         path: target/*.jar
 
   deploy:
-    name: Deploy to Production
+    name: Publish container image
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master'
@@ -97,16 +97,3 @@ jobs:
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
-
-    - name: Install Koyeb CLI
-      run: |
-        curl -fsSL https://raw.githubusercontent.com/koyeb/koyeb-cli/master/install.sh | sh
-        echo "$HOME/.koyeb/bin" >> $GITHUB_PATH
-
-    - name: Deploy to Koyeb
-      env:
-        KOYEB_TOKEN: ${{ secrets.KOYEB_API_TOKEN }}
-      if: env.KOYEB_TOKEN != ''
-      run: |
-        $HOME/.koyeb/bin/koyeb service redeploy beam-server/beam-server \
-          --image "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"

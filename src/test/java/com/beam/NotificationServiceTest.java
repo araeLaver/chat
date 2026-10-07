@@ -33,6 +33,9 @@ class NotificationServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.beam.service.PushNotificationService pushNotificationService;
+
     @InjectMocks
     private NotificationService notificationService;
 

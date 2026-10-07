@@ -50,6 +50,12 @@ public class RoomEntity {
     @Column
     private Long lastMessageSenderId;
 
+    @Column(length = 50, unique = true)
+    private String handle;
+
+    @Column(name = "disable_forwarding", nullable = false)
+    private Boolean disableForwarding = false;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -59,7 +65,8 @@ public class RoomEntity {
     public enum RoomType {
         PUBLIC,
         PRIVATE,
-        SECRET
+        SECRET,
+        CHANNEL
     }
 
     public RoomEntity() {
@@ -176,6 +183,14 @@ public class RoomEntity {
         return updatedAt;
     }
 
+    public String getHandle() {
+        return handle;
+    }
+
+    public Boolean getDisableForwarding() {
+        return disableForwarding != null ? disableForwarding : false;
+    }
+
     // Setters
     public void setId(Long id) {
         this.id = id;
@@ -233,6 +248,14 @@ public class RoomEntity {
         this.updatedAt = updatedAt;
     }
 
+    public void setHandle(String handle) {
+        this.handle = handle;
+    }
+
+    public void setDisableForwarding(Boolean disableForwarding) {
+        this.disableForwarding = disableForwarding;
+    }
+
     // Builder
     public static Builder builder() {
         return new Builder();
@@ -251,6 +274,8 @@ public class RoomEntity {
         private String lastMessage;
         private LocalDateTime lastMessageTime;
         private Long lastMessageSenderId;
+        private String handle;
+        private Boolean disableForwarding = false;
         private LocalDateTime createdAt = LocalDateTime.now();
         private LocalDateTime updatedAt;
 
@@ -314,6 +339,16 @@ public class RoomEntity {
             return this;
         }
 
+        public Builder handle(String handle) {
+            this.handle = handle;
+            return this;
+        }
+
+        public Builder disableForwarding(Boolean disableForwarding) {
+            this.disableForwarding = disableForwarding;
+            return this;
+        }
+
         public Builder createdAt(LocalDateTime createdAt) {
             this.createdAt = createdAt;
             return this;
@@ -338,6 +373,8 @@ public class RoomEntity {
             entity.lastMessage = this.lastMessage;
             entity.lastMessageTime = this.lastMessageTime;
             entity.lastMessageSenderId = this.lastMessageSenderId;
+            entity.handle = this.handle;
+            entity.disableForwarding = this.disableForwarding != null ? this.disableForwarding : false;
             entity.createdAt = this.createdAt;
             entity.updatedAt = this.updatedAt;
             return entity;

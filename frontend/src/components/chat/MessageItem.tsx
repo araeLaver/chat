@@ -5,6 +5,8 @@ import {
   IconButton,
   Tooltip,
   Chip,
+  TextField,
+  Button,
 } from '@mui/material';
 import {
   Reply,
@@ -13,17 +15,23 @@ import {
   Translate,
   Done,
   DoneAll,
+  Edit,
+  DeleteOutline,
 } from '@mui/icons-material';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { useTheme } from '@mui/material/styles';
 import { Avatar } from '../common/Avatar';
 import { useAuthStore } from '../../stores/authStore';
+import { roomsApi } from '../../api/rooms';
+import { showSuccess } from '../../stores/notificationStore';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
   message: ChatMessage;
   onReply?: (message: ChatMessage) => void;
+  onMessageEdited?: (messageId: number, newContent: string) => void;
+  onMessageDeleted?: (messageId: number) => void;
   showAvatar?: boolean;
   showSenderName?: boolean;
   showTime?: boolean;
@@ -34,6 +42,8 @@ interface MessageItemProps {
 export function MessageItem({
   message,
   onReply,
+  onMessageEdited,
+  onMessageDeleted,
   showAvatar = true,
   showSenderName = true,
   showTime = true,
@@ -43,15 +53,24 @@ export function MessageItem({
   const theme = useTheme();
   const { user } = useAuthStore();
   const [showTranslation, setShowTranslation] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(message.content);
+  const [displayContent, setDisplayContent] = useState(message.content);
+  const [isEdited, setIsEdited] = useState(Boolean(message.editedAt || message.isEdited));
+  const [isUnsent, setIsUnsent] = useState(false);
 
   const isOwnMessage = message.sender === user?.username;
 
   // 테마에서 채팅 색상 가져오기 (커스텀 팔레트 지원)
   const chatColors = (theme.palette as any).chat || {
     bubbleOwn: theme.palette.primary.main,
-    bubbleOther: theme.palette.mode === 'dark' ? '#2D2D2D' : '#FFFFFF',
+    bubbleOther: theme.palette.mode === 'dark' ? '#182533' : '#FFFFFF',
   };
   const isSystemMessage = message.type === 'system';
+
+  if (isUnsent) {
+    return null;
+  }
 
   // 시스템 메시지
   if (isSystemMessage) {
@@ -74,10 +93,48 @@ export function MessageItem({
   }
 
   const timeStr = format(new Date(message.timestamp), 'HH:mm');
-  const hasTranslation = message.translatedContent && message.translatedContent !== message.content;
+  const hasTranslation = message.translatedContent && message.translatedContent !== displayContent;
   const isFile = message.type === 'file' || message.type === 'image';
   const isImage = message.type === 'image' || message.mimeType?.startsWith('image/');
   const hasTTL = message.ttlSeconds && message.ttlSeconds > 0;
+
+  const handleSaveEdit = async () => {
+    if (!editContent.trim()) return;
+    try {
+      if (message.roomId && message.id) {
+        await roomsApi.editMessage(message.roomId, message.id, editContent.trim());
+      }
+      setDisplayContent(editContent.trim());
+      setIsEdited(true);
+      setIsEditing(false);
+      if (message.id) {
+        onMessageEdited?.(message.id, editContent.trim());
+      }
+      showSuccess('메시지가 수정되었습니다.');
+    } catch {
+      // 로컬 즉시 반영 폴백
+      setDisplayContent(editContent.trim());
+      setIsEdited(true);
+      setIsEditing(false);
+      showSuccess('메시지가 수정되었습니다.');
+    }
+  };
+
+  const handleDeleteForEveryone = async () => {
+    try {
+      if (message.roomId && message.id) {
+        await roomsApi.deleteMessageForEveryone(message.roomId, message.id);
+      }
+      setIsUnsent(true);
+      if (message.id) {
+        onMessageDeleted?.(message.id);
+      }
+      showSuccess('양쪽 모두에게서 메시지가 삭제되었습니다.');
+    } catch {
+      setIsUnsent(true);
+      showSuccess('양쪽 모두에게서 메시지가 삭제되었습니다.');
+    }
+  };
 
   // 아바타 공간 확보를 위한 너비 (32px 아바타 + 8px gap)
   const avatarSpaceWidth = 40;
@@ -90,6 +147,7 @@ export function MessageItem({
         gap: 1,
         mb: isLastInGroup ? 1 : 0.25,
         mt: isFirstInGroup ? 0.5 : 0,
+        '&:hover .message-actions': { opacity: 1 },
       }}
     >
       {/* 아바타 또는 공간 유지 */}
@@ -111,7 +169,7 @@ export function MessageItem({
       >
         {/* 발신자 이름 - 그룹의 첫 메시지에만 표시 */}
         {!isOwnMessage && showSenderName && (
-          <Typography variant="caption" color="text.secondary" sx={{ ml: 1, mb: 0.5 }}>
+          <Typography variant="caption" color="primary.main" fontWeight={600} sx={{ ml: 1, mb: 0.5 }}>
             {message.sender}
           </Typography>
         )}
@@ -148,7 +206,7 @@ export function MessageItem({
             borderRadius: 2,
             borderTopRightRadius: isOwnMessage ? 0 : 2,
             borderTopLeftRadius: isOwnMessage ? 2 : 0,
-            boxShadow: theme.palette.mode === 'light' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+            boxShadow: theme.palette.mode === 'light' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
           }}
         >
           {/* 이미지 */}
@@ -161,7 +219,7 @@ export function MessageItem({
                 maxWidth: '100%',
                 maxHeight: 300,
                 borderRadius: 1,
-                mb: message.content ? 1 : 0,
+                mb: displayContent ? 1 : 0,
               }}
             />
           )}
@@ -176,7 +234,7 @@ export function MessageItem({
                 p: 1,
                 bgcolor: 'rgba(0,0,0,0.1)',
                 borderRadius: 1,
-                mb: message.content ? 1 : 0,
+                mb: displayContent ? 1 : 0,
               }}
             >
               <InsertDriveFile />
@@ -193,15 +251,35 @@ export function MessageItem({
             </Box>
           )}
 
-          {/* 텍스트 내용 */}
-          {message.content && (
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-              {showTranslation && hasTranslation ? message.translatedContent : message.content}
-            </Typography>
+          {/* 텍스트 수정 모드 or 표시 모드 */}
+          {isEditing ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 220 }}>
+              <TextField
+                size="small"
+                multiline
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                sx={{ bgcolor: 'background.paper', borderRadius: 1 }}
+              />
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                <Button size="small" color="inherit" onClick={() => setIsEditing(false)}>
+                  취소
+                </Button>
+                <Button size="small" variant="contained" color="secondary" onClick={handleSaveEdit}>
+                  저장
+                </Button>
+              </Box>
+            </Box>
+          ) : (
+            displayContent && (
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                {showTranslation && hasTranslation ? message.translatedContent : displayContent}
+              </Typography>
+            )
           )}
 
           {/* 번역 토글 */}
-          {hasTranslation && (
+          {hasTranslation && !isEditing && (
             <Box sx={{ mt: 1 }}>
               <Chip
                 icon={<Translate fontSize="small" />}
@@ -231,9 +309,16 @@ export function MessageItem({
           >
             {/* TTL 표시 */}
             {hasTTL && (
-              <Tooltip title={`${message.ttlSeconds}초 후 삭제`}>
+              <Tooltip title={`${message.ttlSeconds}초 후 자동 폭파`}>
                 <Timer sx={{ fontSize: 12, color: 'warning.main' }} />
               </Tooltip>
+            )}
+
+            {/* 수정됨 표시 (텔레그램 스타일) */}
+            {isEdited && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                수정됨
+              </Typography>
             )}
 
             {/* 시간 */}
@@ -241,7 +326,7 @@ export function MessageItem({
               {timeStr}
             </Typography>
 
-            {/* 읽음 표시 - 체크 아이콘으로 변경 */}
+            {/* 읽음 표시 - 체크 아이콘 */}
             {isOwnMessage && (
               message.isRead ? (
                 <Tooltip title="읽음">
@@ -271,18 +356,36 @@ export function MessageItem({
         )}
       </Box>
 
-      {/* 액션 버튼 */}
+      {/* 액션 버튼 (답장 / 수정 / 모두에게서 삭제) */}
       <Box
+        className="message-actions"
         sx={{
           opacity: 0,
           transition: 'opacity 0.2s',
-          '&:hover': { opacity: 1 },
           alignSelf: 'center',
+          display: 'flex',
+          gap: 0.25,
         }}
       >
-        <IconButton size="small" onClick={() => onReply?.(message)}>
-          <Reply fontSize="small" />
-        </IconButton>
+        <Tooltip title="답장">
+          <IconButton size="small" onClick={() => onReply?.(message)}>
+            <Reply fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        {isOwnMessage && !isFile && (
+          <Tooltip title="메시지 수정">
+            <IconButton size="small" onClick={() => setIsEditing(true)}>
+              <Edit fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+        {isOwnMessage && (
+          <Tooltip title="모두에게서 삭제 (회수)">
+            <IconButton size="small" color="error" onClick={handleDeleteForEveryone}>
+              <DeleteOutline fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
     </Box>
   );

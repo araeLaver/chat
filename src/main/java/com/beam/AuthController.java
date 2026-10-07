@@ -1,6 +1,7 @@
 package com.beam;
 
 import com.beam.dto.AnonymousRegisterRequest;
+import com.beam.util.AuthUtil;
 import com.beam.util.IpAddressExtractor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -274,6 +275,35 @@ public class AuthController {
             response.put("message", "Verification code sent");
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @Operation(summary = "회원 탈퇴 (계정 삭제)", description = "현재 로그인된 사용자의 계정을 영구 삭제 및 익명화합니다. (Apple 5.1.1(v) 필수 요건)")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "회원 탈퇴 성공"),
+        @ApiResponse(responseCode = "401", description = "인증 실패"),
+        @ApiResponse(responseCode = "400", description = "탈퇴 처리 오류")
+    })
+    @DeleteMapping("/account")
+    public ResponseEntity<?> deleteAccount(@RequestHeader("Authorization") String authHeader) {
+        Long userId = AuthUtil.extractUserId(authHeader, jwtUtil);
+        if (userId == null) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "인증 토큰이 유효하지 않습니다.");
+            return ResponseEntity.status(401).body(error);
+        }
+
+        try {
+            authService.deleteAccount(userId);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("message", "계정이 성공적으로 탈퇴 처리되었습니다.");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.error("회원 탈퇴 처리 실패 - userId: {}, error: {}", userId, e.getMessage());
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);

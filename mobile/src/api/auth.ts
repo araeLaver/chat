@@ -41,6 +41,10 @@ export const authApi = {
   logout: async (): Promise<void> => {
     await apiClient.post('/api/v1/auth/logout');
   },
+
+  deleteAccount: async (): Promise<void> => {
+    await apiClient.delete('/api/v1/auth/account');
+  },
 };
 
 export default authApi;

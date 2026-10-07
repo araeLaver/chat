@@ -58,7 +58,9 @@ public class RoomController {
             request.getRoomName(),
             request.getDescription(),
             roomType,
-            request.getMaxMembers()
+            request.getMaxMembers(),
+            request.getHandle(),
+            request.getDisableForwarding()
         );
 
         return ResponseEntity.ok(ResponseHelper.builder()
@@ -66,6 +68,8 @@ public class RoomController {
             .put("roomId", room.getId())
             .put("roomName", room.getRoomName())
             .put("roomType", room.getRoomType().toString())
+            .put("handle", room.getHandle())
+            .put("disableForwarding", room.getDisableForwarding())
             .build());
     }
 
@@ -190,6 +194,8 @@ public class RoomController {
                 msgMap.put("content", msg.getContent());
                 msgMap.put("messageType", msg.getMessageType().toString());
                 msgMap.put("timestamp", msg.getTimestamp().toString());
+                msgMap.put("editedAt", msg.getEditedAt() != null ? msg.getEditedAt().toString() : null);
+                msgMap.put("securityType", msg.getSecurityType() != null ? msg.getSecurityType().toString() : "NORMAL");
                 msgMap.put("readCount", msg.getReadCount());
                 msgMap.put("isMine", msg.getSenderId().equals(userId));
 
@@ -199,6 +205,80 @@ public class RoomController {
             Collections.reverse(result);
 
             return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "메시지 수정", description = "전송한 메시지를 실시간으로 수정합니다 (발신자 본인만 가능)")
+    @PutMapping("/{roomId}/messages/{messageId}")
+    public ResponseEntity<?> editMessage(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "메시지 ID") @PathVariable Long messageId,
+            @RequestBody Map<String, String> request) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            String newContent = request.get("content");
+            GroupMessageEntity updated = roomService.editMessage(roomId, messageId, userId, newContent);
+
+            return ResponseEntity.ok(ResponseHelper.builder()
+                .message("메시지가 수정되었습니다")
+                .put("messageId", updated.getId())
+                .put("content", newContent)
+                .put("editedAt", updated.getEditedAt().toString())
+                .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "메시지 양방향 완전 삭제 (Unsend)", description = "모든 참여자의 대화방에서 메시지를 즉시 삭제합니다 (발신자 또는 방 관리자)")
+    @DeleteMapping("/{roomId}/messages/{messageId}")
+    public ResponseEntity<?> deleteMessageForEveryone(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "메시지 ID") @PathVariable Long messageId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            roomService.deleteMessageForEveryone(roomId, messageId, userId);
+            return ResponseEntity.ok(ResponseHelper.success("메시지가 모든 사용자에게서 삭제되었습니다"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "공개 그룹/채널 구독(참여)", description = "공개 채팅방(PUBLIC) 또는 방송 채널(CHANNEL)에 즉시 참여합니다")
+    @PostMapping("/{roomId}/join")
+    public ResponseEntity<?> joinPublicRoom(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            RoomEntity room = roomService.joinPublicRoom(roomId, userId);
+            return ResponseEntity.ok(ResponseHelper.builder()
+                .message("참여 완료")
+                .put("roomId", room.getId())
+                .put("roomName", room.getRoomName())
+                .put("roomType", room.getRoomType().toString())
+                .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "저장된 메시지 (Saved Messages) 조회", description = "개인 클라우드 보관함(Saved Messages) 방을 조회하거나 자동 생성합니다")
+    @GetMapping("/saved-messages")
+    public ResponseEntity<?> getSavedMessagesRoom(@RequestHeader("Authorization") String token) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            RoomEntity room = roomService.getOrCreateSavedMessagesRoom(userId);
+            return ResponseEntity.ok(ResponseHelper.builder()
+                .put("roomId", room.getId())
+                .put("roomName", room.getRoomName())
+                .put("description", room.getDescription())
+                .put("roomType", room.getRoomType().toString())
+                .build());
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
         }
@@ -235,6 +315,8 @@ public class RoomController {
                 roomMap.put("roomName", room.getRoomName());
                 roomMap.put("description", room.getDescription());
                 roomMap.put("roomType", room.getRoomType().toString());
+                roomMap.put("handle", room.getHandle());
+                roomMap.put("disableForwarding", room.getDisableForwarding());
                 roomMap.put("currentMembers", room.getCurrentMembers());
                 roomMap.put("maxMembers", room.getMaxMembers());
                 roomMap.put("lastMessage", room.getLastMessage());
@@ -282,7 +364,7 @@ public class RoomController {
         }
     }
 
-    @Operation(summary = "채팅방 검색", description = "키워드로 채팅방을 검색합니다")
+    @Operation(summary = "채팅방 검색", description = "키워드 또는 @핸들로 채팅방/채널을 검색합니다")
     @GetMapping("/search")
     public ResponseEntity<?> searchRooms(
             @RequestHeader("Authorization") String token,
@@ -296,6 +378,8 @@ public class RoomController {
                 roomMap.put("roomName", room.getRoomName());
                 roomMap.put("description", room.getDescription());
                 roomMap.put("roomType", room.getRoomType().toString());
+                roomMap.put("handle", room.getHandle());
+                roomMap.put("disableForwarding", room.getDisableForwarding());
                 roomMap.put("currentMembers", room.getCurrentMembers());
                 roomMap.put("maxMembers", room.getMaxMembers());
 

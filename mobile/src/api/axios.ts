@@ -4,11 +4,12 @@ import axios, {
 } from 'axios';
 import {useAuthStore} from '../stores/authStore';
 import {Alert} from 'react-native';
+import {PROD_API_BASE_URL} from '../config/endpoints';
 
 // API URL - Change this to your server URL
 const API_BASE_URL = __DEV__
   ? 'http://10.0.2.2:8080' // Android emulator localhost
-  : 'https://chat-untab-fddd496d.koyeb.app';
+  : PROD_API_BASE_URL;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

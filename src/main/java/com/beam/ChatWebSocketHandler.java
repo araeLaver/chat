@@ -144,6 +144,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             case "markAsRead":
                 chatHandler.handleMarkAsRead(session, message);
                 break;
+            case "editMessage":
+            case "deleteMessage":
+                if (message.getRoomId() != null) {
+                    messageSender.broadcastToRoom(message.getRoomId(), message);
+                }
+                break;
             case "pong":
                 // Heartbeat pong 응답 처리
                 sessionManager.handlePong(session.getId());

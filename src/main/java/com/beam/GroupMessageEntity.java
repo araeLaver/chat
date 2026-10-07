@@ -42,6 +42,9 @@ public class GroupMessageEntity {
     @Column
     private LocalDateTime deletedAt;
 
+    @Column(name = "edited_at")
+    private LocalDateTime editedAt;
+
     @Column(name = "is_encrypted", nullable = false)
     private Boolean isEncrypted = false;
 
@@ -187,6 +190,14 @@ public class GroupMessageEntity {
 
     public void setDeletedAt(LocalDateTime deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public LocalDateTime getEditedAt() {
+        return editedAt;
+    }
+
+    public void setEditedAt(LocalDateTime editedAt) {
+        this.editedAt = editedAt;
     }
 
     public Boolean getIsEncrypted() {

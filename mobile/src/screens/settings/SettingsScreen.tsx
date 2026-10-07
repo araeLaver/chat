@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import {useAuthStore} from '../../stores/authStore';
-import {devicesApi} from '../../api';
+import {devicesApi, authApi} from '../../api';
 import {Avatar} from '../../components/common/Avatar';
 
 export function SettingsScreen() {
@@ -58,6 +58,45 @@ export function SettingsScreen() {
     ]);
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      '회원 탈퇴',
+      '정말로 탈퇴하시겠습니까? 모든 개인식별 정보 및 세션이 즉시 삭제되며 복구할 수 없습니다.',
+      [
+        {text: '취소', style: 'cancel'},
+        {
+          text: '탈퇴하기',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await authApi.deleteAccount();
+              Alert.alert('탈퇴 완료', '회원 탈퇴가 완료되었습니다.');
+              logout();
+            } catch (error) {
+              Alert.alert('오류', '탈퇴 처리 중 문제가 발생했습니다. 다시 시도해 주세요.');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const showTerms = () => {
+    Alert.alert(
+      '서비스 이용약관',
+      'BEAM 메신저는 안전한 커뮤니케이션을 지향하며, 불법 유해 콘텐츠 게시 및 비방 행위를 엄격히 금지합니다. 위반 시 계정이 정지될 수 있습니다.',
+      [{text: '확인'}],
+    );
+  };
+
+  const showPrivacy = () => {
+    Alert.alert(
+      '개인정보처리방침',
+      '수집 항목: 아이디, 암호화된 비밀번호, 이메일, 단말기 토큰(푸시용)\n보유 기간: 회원 탈퇴 시 즉시 파기 및 익명화 처리됩니다.',
+      [{text: '확인'}],
+    );
+  };
+
   const renderSection = (title: string, children: React.ReactNode) => (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -75,8 +114,8 @@ export function SettingsScreen() {
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{false: '#ddd', true: '#FEE500'}}
-        thumbColor={value ? '#3C1E1E' : '#f4f3f4'}
+        trackColor={{false: '#D0DCE5', true: '#24A1DE'}}
+        thumbColor={value ? '#FFFFFF' : '#f4f3f4'}
       />
     </View>
   );
@@ -116,12 +155,28 @@ export function SettingsScreen() {
         </>,
       )}
 
+      {/* Policy & Terms */}
+      {renderSection(
+        '약관 및 정책',
+        <>
+          <TouchableOpacity style={styles.row} onPress={showTerms}>
+            <Text style={styles.rowLabel}>서비스 이용약관</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.row} onPress={showPrivacy}>
+            <Text style={styles.rowLabel}>개인정보처리방침</Text>
+          </TouchableOpacity>
+        </>,
+      )}
+
       {/* Account Actions */}
       {renderSection(
         '계정',
         <>
           <TouchableOpacity style={styles.row} onPress={handleLogout}>
             <Text style={styles.logoutText}>로그아웃</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.row} onPress={handleDeleteAccount}>
+            <Text style={styles.deleteAccountText}>회원 탈퇴</Text>
           </TouchableOpacity>
         </>,
       )}
@@ -138,22 +193,22 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#F1F4F8',
   },
   profileSection: {
-    backgroundColor: '#FEE500',
+    backgroundColor: '#24A1DE',
     paddingVertical: 32,
     alignItems: 'center',
   },
   profileName: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#3C1E1E',
+    color: '#FFFFFF',
     marginTop: 12,
   },
   profileEmail: {
     fontSize: 14,
-    color: '#5C4848',
+    color: '#E3F2FD',
     marginTop: 4,
   },
   section: {
@@ -187,6 +242,10 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 16,
     color: '#FF3B30',
+  },
+  deleteAccountText: {
+    fontSize: 16,
+    color: '#999',
   },
   appInfo: {
     padding: 32,

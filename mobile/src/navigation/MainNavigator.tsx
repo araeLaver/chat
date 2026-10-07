@@ -26,14 +26,17 @@ function ChatNavigator() {
     <ChatStack.Navigator
       screenOptions={{
         headerStyle: {
-          backgroundColor: '#FEE500',
+          backgroundColor: '#24A1DE',
         },
-        headerTintColor: '#3C1E1E',
+        headerTintColor: '#FFFFFF',
+        headerTitleStyle: {
+          fontWeight: '700',
+        },
       }}>
       <ChatStack.Screen
         name="ChatList"
         component={ChatListScreen}
-        options={{title: '채팅'}}
+        options={{title: 'BEAM'}}
       />
       <ChatStack.Screen
         name="ChatRoom"
@@ -44,7 +47,7 @@ function ChatNavigator() {
   );
 }
 
-function TabIcon({name, focused}: {name: string; focused: boolean}) {
+function TabIcon({name}: {name: string; focused: boolean}) {
   const icons: Record<string, string> = {
     ChatTab: '💬',
     FriendsTab: '👥',
@@ -53,7 +56,7 @@ function TabIcon({name, focused}: {name: string; focused: boolean}) {
 
   return (
     <View style={{alignItems: 'center'}}>
-      <Text style={{fontSize: 24}}>{icons[name]}</Text>
+      <Text style={{fontSize: 22}}>{icons[name]}</Text>
     </View>
   );
 }
@@ -65,31 +68,32 @@ export function MainNavigator() {
         tabBarIcon: ({focused}) => (
           <TabIcon name={route.name} focused={focused} />
         ),
-        tabBarActiveTintColor: '#3C1E1E',
-        tabBarInactiveTintColor: '#999',
+        tabBarActiveTintColor: '#24A1DE',
+        tabBarInactiveTintColor: '#7F91A4',
         tabBarStyle: {
-          backgroundColor: '#FEE500',
-          borderTopWidth: 0,
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: '#E4ECF2',
         },
         headerStyle: {
-          backgroundColor: '#FEE500',
+          backgroundColor: '#24A1DE',
         },
-        headerTintColor: '#3C1E1E',
+        headerTintColor: '#FFFFFF',
       })}>
       <Tab.Screen
         name="ChatTab"
         component={ChatNavigator}
-        options={{headerShown: false, tabBarLabel: '채팅'}}
+        options={{headerShown: false, tabBarLabel: '채널·채팅'}}
       />
       <Tab.Screen
         name="FriendsTab"
         component={FriendsScreen}
-        options={{title: '친구', tabBarLabel: '친구'}}
+        options={{title: '연락처', tabBarLabel: '연락처'}}
       />
       <Tab.Screen
         name="SettingsTab"
         component={SettingsScreen}
-        options={{title: '설정', tabBarLabel: '설정'}}
+        options={{title: '설정·보안', tabBarLabel: '설정'}}
       />
     </Tab.Navigator>
   );

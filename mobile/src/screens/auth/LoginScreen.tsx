@@ -98,7 +98,7 @@ export function LoginScreen({navigation}: Props) {
             onPress={handleLogin}
             disabled={isLoading}>
             {isLoading ? (
-              <ActivityIndicator color="#3C1E1E" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.primaryButtonText}>로그인</Text>
             )}
@@ -121,7 +121,7 @@ export function LoginScreen({navigation}: Props) {
             style={[styles.button, styles.anonymousButton]}
             onPress={handleAnonymousLogin}
             disabled={isLoading}>
-            <Text style={styles.anonymousButtonText}>익명으로 시작하기</Text>
+            <Text style={styles.anonymousButtonText}>익명으로 즉시 시작하기</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -132,7 +132,7 @@ export function LoginScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FEE500',
+    backgroundColor: '#0E1621',
   },
   content: {
     flex: 1,
@@ -146,22 +146,22 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 48,
     fontWeight: 'bold',
-    color: '#3C1E1E',
+    color: '#24A1DE',
   },
   subtitle: {
     fontSize: 16,
-    color: '#5C4848',
+    color: '#7F91A4',
     marginTop: 8,
   },
   form: {
     gap: 12,
   },
   input: {
-    backgroundColor: '#fff',
+    backgroundColor: '#17212B',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
-    color: '#333',
+    color: '#F5F5F5',
   },
   button: {
     borderRadius: 12,
@@ -171,20 +171,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryButton: {
-    backgroundColor: '#3C1E1E',
+    backgroundColor: '#24A1DE',
   },
   primaryButtonText: {
-    color: '#FEE500',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },
   secondaryButton: {
     backgroundColor: 'transparent',
     borderWidth: 2,
-    borderColor: '#3C1E1E',
+    borderColor: '#24A1DE',
   },
   secondaryButtonText: {
-    color: '#3C1E1E',
+    color: '#24A1DE',
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -196,18 +196,18 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#5C4848',
+    backgroundColor: '#2B5278',
   },
   dividerText: {
-    color: '#5C4848',
+    color: '#7F91A4',
     paddingHorizontal: 16,
     fontSize: 14,
   },
   anonymousButton: {
-    backgroundColor: '#fff',
+    backgroundColor: '#17212B',
   },
   anonymousButtonText: {
-    color: '#666',
+    color: '#F5F5F5',
     fontSize: 16,
   },
 });

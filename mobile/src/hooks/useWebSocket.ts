@@ -2,11 +2,12 @@ import {useEffect, useRef, useCallback} from 'react';
 import {AppState, type AppStateStatus} from 'react-native';
 import {useAuthStore} from '../stores/authStore';
 import {useChatStore} from '../stores/chatStore';
+import {PROD_WS_URL} from '../config/endpoints';
 import type {ChatMessage} from '../types';
 
 const WS_URL = __DEV__
-  ? 'ws://10.0.2.2:8080/ws/chat'
-  : 'wss://chat-untab-fddd496d.koyeb.app/ws/chat';
+  ? 'ws://10.0.2.2:8080/ws'
+  : PROD_WS_URL;
 
 const RECONNECT_DELAY = 3000;
 const MAX_RECONNECT_ATTEMPTS = 5;

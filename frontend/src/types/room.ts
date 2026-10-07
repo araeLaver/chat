@@ -1,5 +1,7 @@
 import type { User } from './auth';
 
+export type RoomType = 'PUBLIC' | 'PRIVATE' | 'SECRET' | 'CHANNEL';
+
 export interface ChatRoom {
   id: string;
   name: string;
@@ -7,6 +9,9 @@ export interface ChatRoom {
   createdAt: string;
   creatorId?: number;
   isPrivate: boolean;
+  roomType?: RoomType;
+  handle?: string;
+  disableForwarding?: boolean;
   maxUsers?: number;
   users: RoomUser[];
   unreadCount?: number;
@@ -27,7 +32,11 @@ export interface CreateRoomRequest {
   roomName: string;
   description?: string;
   isPrivate?: boolean;
+  roomType?: RoomType;
+  handle?: string;
+  disableForwarding?: boolean;
   maxUsers?: number;
+  maxMembers?: number;
 }
 
 export interface JoinRoomRequest {

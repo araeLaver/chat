@@ -19,9 +19,13 @@ public interface RoomRepository extends JpaRepository<RoomEntity, Long> {
 
     Optional<RoomEntity> findByRoomNameAndRoomType(String roomName, RoomEntity.RoomType roomType);
 
+    Optional<RoomEntity> findByHandleAndIsActiveTrue(String handle);
+
+    Optional<RoomEntity> findFirstByCreatedByAndRoomNameAndIsActiveTrue(Long createdBy, String roomName);
+
     @Query("SELECT r FROM RoomEntity r WHERE " +
            "r.isActive = true AND " +
-           "(r.roomName LIKE %:keyword% OR r.description LIKE %:keyword%)")
+           "(r.roomName LIKE %:keyword% OR r.description LIKE %:keyword% OR r.handle LIKE %:keyword%)")
     List<RoomEntity> searchRooms(@Param("keyword") String keyword);
 
     @Query("SELECT COUNT(r) FROM RoomEntity r WHERE r.createdBy = :userId AND r.isActive = true")

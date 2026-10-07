@@ -1,17 +1,26 @@
 import { createTheme, type ThemeOptions } from '@mui/material/styles';
 
-// KakaoTalk 스타일 색상
-const kakaoColors = {
-  yellow: '#FEE500',        // 카카오톡 메인 노란색
-  yellowDark: '#F5DC00',    // 어두운 노란색
-  yellowLight: '#FFF9C4',   // 밝은 노란색
-  brown: '#3C1E1E',         // 카카오 브라운
-  chatBubbleOwn: '#FEE500', // 내 메시지 배경
-  chatBubbleOther: '#FFFFFF', // 상대 메시지 배경 (라이트모드)
-  chatBubbleOtherDark: '#2D2D2D', // 상대 메시지 배경 (다크모드)
-  chatBackground: '#B2C7D9', // 채팅방 배경 (라이트모드)
-  chatBackgroundDark: '#1A1A1A', // 채팅방 배경 (다크모드)
+// Telegram Signature Palette (BEAM Telegram-Alternative Theme)
+const telegramColors = {
+  blue: '#24A1DE',              // 텔레그램 시그니처 블루
+  blueDark: '#1C86BA',          // 다크 블루
+  blueLight: '#E3F2FD',         // 라이트 블루
+  slateDark: '#17212B',         // 텔레그램 다크 서피스
+  slateDeep: '#0E1621',         // 텔레그램 딥 다크 배경
+  chatBubbleOwn: '#EEFFDE',     // 내 메시지 배경 (라이트모드 - 텔레그램 시그니처 라이트그린/블루)
+  chatBubbleOwnDark: '#2B5278', // 내 메시지 배경 (다크모드 - 텔레그램 딥블루)
+  chatBubbleOther: '#FFFFFF',   // 상대 메시지 배경 (라이트모드)
+  chatBubbleOtherDark: '#182533', // 상대 메시지 배경 (다크모드)
+  chatBackground: '#8E9EAB',    // 채팅방 배경 (라이트모드 슬레이트)
+  chatBackgroundDark: '#0E1621', // 채팅방 배경 (다크모드)
+  // 하위 호환용 별칭
+  yellow: '#24A1DE',
+  yellowDark: '#1C86BA',
+  yellowLight: '#E3F2FD',
+  brown: '#FFFFFF',
 };
+
+const kakaoColors = telegramColors;
 
 const baseTheme: ThemeOptions = {
   typography: {
@@ -100,7 +109,7 @@ const baseTheme: ThemeOptions = {
           borderRadius: 8,
           margin: '2px 8px',
           '&.Mui-selected': {
-            backgroundColor: 'rgba(25, 118, 210, 0.12)',
+            backgroundColor: 'rgba(36, 161, 222, 0.16)',
           },
         },
       },
@@ -113,30 +122,30 @@ export const lightTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: kakaoColors.yellow,
-      light: kakaoColors.yellowLight,
-      dark: kakaoColors.yellowDark,
-      contrastText: kakaoColors.brown,
+      main: telegramColors.blue,
+      light: telegramColors.blueLight,
+      dark: telegramColors.blueDark,
+      contrastText: '#FFFFFF',
     },
     secondary: {
-      main: '#3C1E1E',
-      light: '#6D4C41',
-      dark: '#1B0C0C',
+      main: '#17212B',
+      light: '#2B5278',
+      dark: '#0E1621',
     },
     background: {
-      default: '#f5f5f5',
-      paper: '#ffffff',
+      default: '#F1F4F8',
+      paper: '#FFFFFF',
     },
     text: {
-      primary: '#212121',
-      secondary: '#757575',
+      primary: '#17212B',
+      secondary: '#708499',
     },
     divider: 'rgba(0, 0, 0, 0.08)',
-    // 커스텀 색상 (채팅 관련)
+    // 커스텀 색상 (텔레그램 채팅 테마)
     chat: {
-      bubbleOwn: kakaoColors.chatBubbleOwn,
-      bubbleOther: kakaoColors.chatBubbleOther,
-      background: kakaoColors.chatBackground,
+      bubbleOwn: '#24A1DE',
+      bubbleOther: telegramColors.chatBubbleOther,
+      background: '#E4ECF2',
     },
   } as any,
 });
@@ -146,30 +155,30 @@ export const darkTheme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: kakaoColors.yellow,
-      light: kakaoColors.yellowLight,
-      dark: kakaoColors.yellowDark,
-      contrastText: kakaoColors.brown,
+      main: telegramColors.blue,
+      light: '#50B5E6',
+      dark: telegramColors.blueDark,
+      contrastText: '#FFFFFF',
     },
     secondary: {
-      main: '#A1887F',
-      light: '#D7CCC8',
-      dark: '#6D4C41',
+      main: '#64B5F6',
+      light: '#9BE7FF',
+      dark: '#2286C3',
     },
     background: {
-      default: '#121212',
-      paper: '#1e1e1e',
+      default: telegramColors.slateDeep,
+      paper: telegramColors.slateDark,
     },
     text: {
-      primary: '#ffffff',
-      secondary: '#b0b0b0',
+      primary: '#F5F5F5',
+      secondary: '#7F91A4',
     },
     divider: 'rgba(255, 255, 255, 0.08)',
-    // 커스텀 색상 (채팅 관련)
+    // 커스텀 색상 (텔레그램 다크 슬레이트 채팅 테마)
     chat: {
-      bubbleOwn: kakaoColors.chatBubbleOwn,
-      bubbleOther: kakaoColors.chatBubbleOtherDark,
-      background: kakaoColors.chatBackgroundDark,
+      bubbleOwn: telegramColors.chatBubbleOwnDark,
+      bubbleOther: telegramColors.chatBubbleOtherDark,
+      background: telegramColors.chatBackgroundDark,
     },
   } as any,
 });
@@ -195,4 +204,4 @@ declare module '@mui/material/styles' {
 }
 
 // 테마 색상 내보내기
-export { kakaoColors };
+export { telegramColors, kakaoColors };

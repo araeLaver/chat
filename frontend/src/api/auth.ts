@@ -41,14 +41,41 @@ export const authApi = {
   },
 
   // 프라이버시 설정 조회
-  getPrivacySettings: async (): Promise<{ ghostMode: boolean; disableIpLogging: boolean }> => {
+  getPrivacySettings: async (): Promise<{ ghostMode: boolean; disableIpLogging: boolean; hidePhoneNumber?: boolean }> => {
     const response = await apiClient.get('/api/privacy/settings');
     return response.data;
   },
 
   // 프라이버시 설정 업데이트
-  updatePrivacySettings: async (data: { ghostMode?: boolean; disableIpLogging?: boolean }): Promise<void> => {
+  updatePrivacySettings: async (data: { ghostMode?: boolean; disableIpLogging?: boolean; hidePhoneNumber?: boolean }): Promise<void> => {
     await apiClient.put('/api/privacy/settings', data);
+  },
+
+  // 활성 기기 세션 목록 조회 (텔레그램 스타일 멀티 디바이스 보안)
+  getActiveSessions: async (): Promise<{
+    sessions: Array<{
+      id: number;
+      sessionId: string;
+      ipAddress: string;
+      userAgent: string;
+      isOnline: boolean;
+      lastActivity: string;
+      connectedAt: string;
+    }>;
+    count: number;
+  }> => {
+    const response = await apiClient.get('/api/v1/sessions');
+    return response.data;
+  },
+
+  // 특정 기기 세션 원격 종료
+  terminateSession: async (sessionId: number): Promise<void> => {
+    await apiClient.delete(`/api/v1/sessions/${sessionId}`);
+  },
+
+  // 현재 기기를 제외한 모든 세션 종료
+  terminateOtherSessions: async (): Promise<void> => {
+    await apiClient.delete('/api/v1/sessions/others');
   },
 
   // 번역 설정 조회
@@ -75,5 +102,10 @@ export const authApi = {
   refreshToken: async (): Promise<{ token: string }> => {
     const response = await apiClient.post('/api/auth/refresh');
     return response.data;
+  },
+
+  // 회원 탈퇴 (계정 삭제)
+  deleteAccount: async (): Promise<void> => {
+    await apiClient.delete('/api/v1/auth/account');
   },
 };

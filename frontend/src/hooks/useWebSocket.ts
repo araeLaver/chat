@@ -3,7 +3,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useChatStore } from '../stores/chatStore';
 import type { ChatMessage } from '../types';
 
-const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws/chat`;
+const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws`;
 const RECONNECT_INTERVAL = 3000;
 const MAX_RECONNECT_ATTEMPTS = 10;
 const PING_INTERVAL = 30000;

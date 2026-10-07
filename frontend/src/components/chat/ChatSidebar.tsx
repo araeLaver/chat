@@ -13,6 +13,8 @@ import {
   TextField,
   InputAdornment,
   IconButton,
+  Chip,
+  Divider,
 } from '@mui/material';
 import {
   Chat as ChatIcon,
@@ -21,9 +23,14 @@ import {
   Add,
   Search,
   Close,
+  Bookmark,
+  Campaign,
+  Lock,
 } from '@mui/icons-material';
 import { Avatar } from '../common/Avatar';
 import { useRoomStore } from '../../stores/roomStore';
+import { roomsApi } from '../../api/rooms';
+import { showError } from '../../stores/notificationStore';
 import { CreateRoomDialog } from '../rooms/CreateRoomDialog';
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -56,15 +63,30 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
     onClose?.();
   };
 
+  const handleSavedMessagesClick = async () => {
+    try {
+      const savedRoom = await roomsApi.getSavedMessagesRoom();
+      const roomId = String((savedRoom as any).roomId || savedRoom.id || 'saved');
+      setCurrentRoom(roomId);
+      onClose?.();
+    } catch {
+      showError('저장된 메시지 보관함을 불러오지 못했습니다.');
+    }
+  };
+
   const handleConversationClick = (conversationId: string) => {
     setCurrentConversation(conversationId);
     onClose?.();
   };
 
-  // 검색 필터링
-  const filteredRooms = rooms.filter((room) =>
-    room.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // 검색 필터링 (@handle 검색 지원)
+  const filteredRooms = rooms.filter((room) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      room.name.toLowerCase().includes(q) ||
+      (room.handle && room.handle.toLowerCase().includes(q))
+    );
+  });
 
   const filteredConversations = conversations.filter((conv) =>
     conv.otherUser?.username.toLowerCase().includes(searchQuery.toLowerCase())
@@ -86,7 +108,7 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
         <TextField
           fullWidth
           size="small"
-          placeholder="검색..."
+          placeholder="채팅방, @채널 핸들 검색..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           InputProps={{
@@ -116,30 +138,57 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
         <Tab
           value="rooms"
           icon={<ChatIcon fontSize="small" />}
-          label="채팅방"
+          label="채널·그룹"
           sx={{ minHeight: 48 }}
         />
         <Tab
           value="dm"
           icon={<Person fontSize="small" />}
-          label="DM"
+          label="1:1 대화"
           sx={{ minHeight: 48 }}
         />
         <Tab
           value="friends"
           icon={<Group fontSize="small" />}
-          label="친구"
+          label="연락처"
           sx={{ minHeight: 48 }}
         />
       </Tabs>
 
       {/* 채팅방 목록 */}
       {sidebarTab === 'rooms' && (
-        <List sx={{ flex: 1, overflow: 'auto' }}>
+        <List sx={{ flex: 1, overflow: 'auto', pt: 0.5 }}>
+          {/* 텔레그램 스타일 Saved Messages (나에게 보내기 / 개인 클라우드) 상단 고정 */}
+          <ListItemButton onClick={handleSavedMessagesClick}>
+            <ListItemAvatar>
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  bgcolor: 'primary.main',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Bookmark fontSize="small" />
+              </Box>
+            </ListItemAvatar>
+            <ListItemText
+              primary="저장된 메시지 (Saved Messages)"
+              secondary="나만의 무제한 클라우드 메모 및 파일 보관함"
+              primaryTypographyProps={{ fontWeight: 600, noWrap: true }}
+              secondaryTypographyProps={{ noWrap: true, fontSize: '0.75rem' }}
+            />
+          </ListItemButton>
+          <Divider sx={{ my: 0.5 }} />
+
           {filteredRooms.length === 0 ? (
             <Box sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                {searchQuery ? '검색 결과가 없습니다.' : '참여 중인 채팅방이 없습니다.'}
+                {searchQuery ? '검색 결과가 없습니다.' : '참여 중인 채널이나 그룹이 없습니다.'}
               </Typography>
             </Box>
           ) : (
@@ -152,19 +201,39 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
                 <ListItemAvatar>
                   <Badge
                     badgeContent={room.unreadCount}
-                    color="error"
+                    color="primary"
                     max={99}
                   >
                     <Avatar name={room.name} />
                   </Badge>
                 </ListItemAvatar>
                 <ListItemText
-                  primary={room.name}
-                  secondary={room.lastMessage || '새 채팅방'}
-                  primaryTypographyProps={{
-                    fontWeight: room.unreadCount ? 'bold' : 'normal',
-                    noWrap: true,
-                  }}
+                  primary={
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      {room.roomType === 'CHANNEL' && (
+                        <Campaign sx={{ fontSize: 16, color: 'primary.main' }} />
+                      )}
+                      {room.roomType === 'SECRET' && (
+                        <Lock sx={{ fontSize: 14, color: 'success.main' }} />
+                      )}
+                      <Typography
+                        variant="body2"
+                        fontWeight={room.unreadCount ? 'bold' : 'normal'}
+                        noWrap
+                      >
+                        {room.name}
+                      </Typography>
+                      {room.handle && (
+                        <Chip
+                          label={room.handle}
+                          size="small"
+                          variant="outlined"
+                          sx={{ height: 18, fontSize: '0.65rem' }}
+                        />
+                      )}
+                    </Box>
+                  }
+                  secondary={room.lastMessage || '새 대화방'}
                   secondaryTypographyProps={{ noWrap: true }}
                 />
                 {room.lastMessageTime && (
@@ -197,7 +266,7 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
                   onClick={() => handleConversationClick(conv.conversationId)}
                 >
                   <ListItemAvatar>
-                    <Badge badgeContent={unreadCount} color="error" max={99}>
+                    <Badge badgeContent={unreadCount} color="primary" max={99}>
                       <Avatar
                         name={conv.otherUser?.username}
                         src={conv.otherUser?.profileImage}
@@ -227,11 +296,11 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
         </List>
       )}
 
-      {/* 친구 목록 - 별도 컴포넌트로 분리 예정 */}
+      {/* 친구 목록 */}
       {sidebarTab === 'friends' && (
         <Box sx={{ p: 3, textAlign: 'center' }}>
           <Typography variant="body2" color="text.secondary">
-            친구 기능 준비 중...
+            @username 또는 전화번호 비공개 연락처 목록
           </Typography>
         </Box>
       )}

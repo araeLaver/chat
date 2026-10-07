@@ -68,6 +68,12 @@ public class UserEntity {
     @Column(name = "disable_ip_logging", nullable = false)
     private Boolean disableIpLogging = false;
 
+    @Column(name = "is_deleted", nullable = false)
+    private Boolean isDeleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -134,6 +140,12 @@ public class UserEntity {
 
     public Boolean getDisableIpLogging() { return disableIpLogging; }
     public void setDisableIpLogging(Boolean disableIpLogging) { this.disableIpLogging = disableIpLogging; }
+
+    public Boolean getIsDeleted() { return isDeleted; }
+    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
@@ -228,6 +240,7 @@ public class UserEntity {
         if (this.isAnonymous == null) this.isAnonymous = false;
         if (this.ghostMode == null) this.ghostMode = false;
         if (this.disableIpLogging == null) this.disableIpLogging = false;
+        if (this.isDeleted == null) this.isDeleted = false;
     }
 
     @PreUpdate

@@ -66,7 +66,7 @@ export function FriendsScreen() {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3C1E1E" />
+        <ActivityIndicator size="large" color="#24A1DE" />
       </View>
     );
   }
@@ -76,7 +76,7 @@ export function FriendsScreen() {
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
-          placeholder="친구 검색"
+          placeholder="@username 또는 연락처 검색"
           placeholderTextColor="#999"
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -92,7 +92,7 @@ export function FriendsScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#3C1E1E"
+            tintColor="#24A1DE"
           />
         }
         ListHeaderComponent={

@@ -16,12 +16,17 @@ public class CreateRoomRequest {
     @Size(max = 200, message = "설명은 200자를 초과할 수 없습니다")
     private String description;
 
-    @Pattern(regexp = "PUBLIC|PRIVATE", message = "방 타입은 PUBLIC 또는 PRIVATE만 가능합니다")
+    @Pattern(regexp = "PUBLIC|PRIVATE|SECRET|CHANNEL", message = "방 타입은 PUBLIC, PRIVATE, SECRET, CHANNEL 중 하나여야 합니다")
     private String roomType = "PUBLIC";
 
-    @Min(value = 2, message = "최소 인원은 2명입니다")
-    @Max(value = 1000, message = "최대 인원은 1000명입니다")
-    private Integer maxMembers = 100;
+    @Min(value = 1, message = "최소 인원은 1명입니다")
+    @Max(value = 100000, message = "최대 인원은 100,000명입니다")
+    private Integer maxMembers = 1000;
+
+    @Size(max = 50, message = "핸들은 50자를 초과할 수 없습니다")
+    private String handle;
+
+    private Boolean disableForwarding = false;
 
     public CreateRoomRequest() {
     }
@@ -43,6 +48,14 @@ public class CreateRoomRequest {
         return maxMembers;
     }
 
+    public String getHandle() {
+        return handle;
+    }
+
+    public Boolean getDisableForwarding() {
+        return disableForwarding != null ? disableForwarding : false;
+    }
+
     // Setters
     public void setRoomName(String roomName) {
         this.roomName = roomName;
@@ -58,6 +71,14 @@ public class CreateRoomRequest {
 
     public void setMaxMembers(Integer maxMembers) {
         this.maxMembers = maxMembers;
+    }
+
+    public void setHandle(String handle) {
+        this.handle = handle;
+    }
+
+    public void setDisableForwarding(Boolean disableForwarding) {
+        this.disableForwarding = disableForwarding;
     }
 
     @Override

@@ -55,6 +55,22 @@ export function ChatListScreen({navigation}: Props) {
     navigation.navigate('ChatRoom', {roomId: room.id, roomName: room.name});
   };
 
+  const handleSavedMessagesPress = async () => {
+    try {
+      const saved = await roomsApi.getSavedMessagesRoom();
+      const id = String((saved as any).roomId || saved.id || 'saved');
+      navigation.navigate('ChatRoom', {
+        roomId: id,
+        roomName: '저장된 메시지 (Saved Messages)',
+      });
+    } catch {
+      navigation.navigate('ChatRoom', {
+        roomId: 'saved',
+        roomName: '저장된 메시지 (Saved Messages)',
+      });
+    }
+  };
+
   const formatTime = (timestamp?: string) => {
     if (!timestamp) return '';
     try {
@@ -75,13 +91,14 @@ export function ChatListScreen({navigation}: Props) {
       <View style={styles.roomInfo}>
         <View style={styles.roomHeader}>
           <Text style={styles.roomName} numberOfLines={1}>
+            {(item as any).roomType === 'CHANNEL' ? '📢 ' : (item as any).roomType === 'SECRET' ? '🔒 ' : ''}
             {item.name}
           </Text>
           <Text style={styles.roomTime}>{formatTime(item.lastMessageTime)}</Text>
         </View>
         <View style={styles.roomFooter}>
           <Text style={styles.lastMessage} numberOfLines={1}>
-            {item.lastMessage || '메시지가 없습니다'}
+            {item.lastMessage || '새 대화를 시작해보세요'}
           </Text>
           {item.unreadCount ? (
             <View style={styles.unreadBadge}>
@@ -98,7 +115,7 @@ export function ChatListScreen({navigation}: Props) {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3C1E1E" />
+        <ActivityIndicator size="large" color="#24A1DE" />
       </View>
     );
   }
@@ -110,18 +127,33 @@ export function ChatListScreen({navigation}: Props) {
         renderItem={renderRoom}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <TouchableOpacity
+            style={[styles.roomItem, styles.savedMessagesItem]}
+            onPress={handleSavedMessagesPress}>
+            <View style={styles.savedAvatar}>
+              <Text style={styles.savedAvatarIcon}>🔖</Text>
+            </View>
+            <View style={styles.roomInfo}>
+              <Text style={styles.roomName}>저장된 메시지 (Saved Messages)</Text>
+              <Text style={styles.lastMessage} numberOfLines={1}>
+                나만의 무제한 클라우드 메모 및 파일 보관함
+              </Text>
+            </View>
+          </TouchableOpacity>
+        }
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#3C1E1E"
+            tintColor="#24A1DE"
           />
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>채팅방이 없습니다</Text>
+            <Text style={styles.emptyText}>참여 중인 채널이나 그룹이 없습니다</Text>
             <Text style={styles.emptySubtext}>
-              새로운 채팅을 시작해보세요
+              새로운 채널, 슈퍼그룹 또는 비밀채팅을 시작해보세요
             </Text>
           </View>
         }
@@ -133,13 +165,13 @@ export function ChatListScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   list: {
     flexGrow: 1,
@@ -148,7 +180,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#F1F4F8',
+  },
+  savedMessagesItem: {
+    backgroundColor: '#F7FAFC',
+  },
+  savedAvatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#24A1DE',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  savedAvatarIcon: {
+    fontSize: 22,
   },
   roomInfo: {
     flex: 1,
@@ -164,12 +210,12 @@ const styles = StyleSheet.create({
   roomName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: '#17212B',
     flex: 1,
   },
   roomTime: {
     fontSize: 12,
-    color: '#999',
+    color: '#708499',
     marginLeft: 8,
   },
   roomFooter: {
@@ -179,11 +225,11 @@ const styles = StyleSheet.create({
   },
   lastMessage: {
     fontSize: 14,
-    color: '#666',
+    color: '#708499',
     flex: 1,
   },
   unreadBadge: {
-    backgroundColor: '#FF3B30',
+    backgroundColor: '#24A1DE',
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -193,7 +239,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   unreadCount: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -205,11 +251,11 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#333',
+    color: '#17212B',
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#999',
+    color: '#708499',
   },
 });

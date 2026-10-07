@@ -1,6 +1,7 @@
 package com.beam;
 
 import com.beam.exception.AuthenticationException;
+import com.beam.exception.ErrorCode;
 import com.beam.exception.UserException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,9 @@ public class AuthService {
 
     @Autowired
     private AuthRateLimiter authRateLimiter;
+
+    @Autowired(required = false)
+    private DeviceTokenRepository deviceTokenRepository;
 
     @Value("${app.user.username-prefix:user_}")
     private String usernamePrefix;
@@ -136,6 +140,12 @@ public class AuthService {
             authRateLimiter.recordLoginFailure(ipAddress);
             logger.warn("로그인 실패 - IP: {}, 사용자: {}", ipAddress, request.getUsername());
             throw AuthenticationException.invalidCredentials();
+        }
+
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            authRateLimiter.recordLoginFailure(ipAddress);
+            logger.warn("탈퇴한 사용자 로그인 시도 - IP: {}, 사용자: {}", ipAddress, request.getUsername());
+            throw new AuthenticationException(ErrorCode.AUTH_ACCOUNT_DISABLED, "탈퇴 처리된 계정입니다.");
         }
 
         if (!user.getIsActive()) {
@@ -276,6 +286,49 @@ public class AuthService {
         userRepository.save(user);
 
         emailService.sendVerificationEmail(email, verificationCode);
+    }
+
+    /**
+     * 회원 탈퇴 (계정 삭제) - Apple 5.1.1(v) 및 Google Play 규정 준수
+     * 개인정보 파기 및 익명화 처리, 활성 세션/토큰 무효화
+     */
+    @Transactional
+    public void deleteAccount(Long userId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> UserException.notFound(userId));
+
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new IllegalArgumentException("이미 탈퇴 처리된 계정입니다.");
+        }
+
+        logger.info("회원 탈퇴 처리 시작 - ID: {}, Username: {}", userId, user.getUsername());
+
+        // 1. 디바이스 토큰 비활성화/삭제
+        if (deviceTokenRepository != null) {
+            try {
+                deviceTokenRepository.deactivateAllByUserId(userId);
+            } catch (Exception e) {
+                logger.warn("디바이스 토큰 정리 중 오류 (무시됨): {}", e.getMessage());
+            }
+        }
+
+        // 2. 계정 상태 변경 및 개인정보 익명화 처리
+        user.setIsDeleted(true);
+        user.setDeletedAt(LocalDateTime.now());
+        user.setIsActive(false);
+        user.setIsOnline(false);
+        user.setDisplayName("탈퇴한 사용자");
+        user.setStatusMessage("");
+        user.setProfileImage(null);
+
+        // 유니크 제약조건 충돌 방지 및 개인정보 파기
+        long timestamp = System.currentTimeMillis();
+        user.setEmail("deleted_" + userId + "_" + timestamp + "@beam.local");
+        user.setPhoneNumber("del_" + userId + "_" + timestamp);
+
+        userRepository.save(user);
+
+        logger.info("회원 탈퇴 완료 - User ID: {}", userId);
     }
 
     /**

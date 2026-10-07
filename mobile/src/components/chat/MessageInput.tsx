@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     maxHeight: 80,
   },
   sendButton: {
-    backgroundColor: '#FEE500',
+    backgroundColor: '#24A1DE',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -124,11 +124,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sendButtonDisabled: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#D0DCE5',
   },
   sendButtonText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#3C1E1E',
+    color: '#FFFFFF',
   },
 });
