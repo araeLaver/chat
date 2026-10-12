@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import { Chat as ChatIcon } from '@mui/icons-material';
 import { useRoomStore } from '../../stores/roomStore';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { ChatRoomHeader } from './ChatRoomHeader';
+import { CatchUpModal } from './CatchUpModal';
 import { useChat } from '../../hooks/useChat';
 
 export function ChatWindow() {
@@ -26,6 +28,8 @@ export function ChatWindow() {
     sendFile,
     handleTyping,
   } = useChat(roomId || undefined);
+
+  const [isCatchUpOpen, setIsCatchUpOpen] = useState(false);
 
   // 선택된 방이 없는 경우
   if (!roomId) {
@@ -66,6 +70,7 @@ export function ChatWindow() {
         subtitle={currentRoom ? `${currentRoom.users?.length || 0}명 참여 중` : undefined}
         isOnline={currentConversation?.otherUser?.isOnline}
         typingUsers={typingUsers}
+        onCatchUpClick={currentRoom ? () => setIsCatchUpOpen(true) : undefined}
       />
 
       {/* 메시지 목록 */}
@@ -92,6 +97,16 @@ export function ChatWindow() {
           disabled={!isConnected}
         />
       </Paper>
+
+      {/* 3초 AI 캐치업 모달 */}
+      {currentRoom && (
+        <CatchUpModal
+          open={isCatchUpOpen}
+          onClose={() => setIsCatchUpOpen(false)}
+          roomId={currentRoom.id}
+          roomName={currentRoom.name}
+        />
+      )}
     </Box>
   );
 }

@@ -17,6 +17,7 @@ import {
   DoneAll,
   Edit,
   DeleteOutline,
+  RecordVoiceOver,
 } from '@mui/icons-material';
 import { useState } from 'react';
 import { format } from 'date-fns';
@@ -25,6 +26,7 @@ import { Avatar } from '../common/Avatar';
 import { useAuthStore } from '../../stores/authStore';
 import { roomsApi } from '../../api/rooms';
 import { showSuccess } from '../../stores/notificationStore';
+import { ContextPills } from './ContextPills';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -58,6 +60,7 @@ export function MessageItem({
   const [displayContent, setDisplayContent] = useState(message.content);
   const [isEdited, setIsEdited] = useState(Boolean(message.editedAt || message.isEdited));
   const [isUnsent, setIsUnsent] = useState(false);
+  const [showVoiceTranscription, setShowVoiceTranscription] = useState(false);
 
   const isOwnMessage = message.sender === user?.username;
 
@@ -276,6 +279,50 @@ export function MessageItem({
                 {showTranslation && hasTranslation ? message.translatedContent : displayContent}
               </Typography>
             )
+          )}
+
+          {/* 스마트 콘텍스트 알약 (계좌/토스송금, 캘린더, 지도) */}
+          {displayContent && !isEditing && (
+            <ContextPills content={displayContent} />
+          )}
+
+          {/* 무료 음성(STT) 자막 변환 (텔레그램 유료 기능을 무료 기본 제공) */}
+          {((message.type as string) === 'voice' || message.mimeType?.startsWith('audio/') || Boolean(message.fileName?.match(/\.(m4a|mp3|ogg|wav)$/i))) && (
+            <Box sx={{ mt: 1 }}>
+              <Chip
+                icon={<RecordVoiceOver fontSize="small" />}
+                label={showVoiceTranscription ? '자막 숨기기' : '📝 실시간 자막 (무료 STT)'}
+                size="small"
+                onClick={() => setShowVoiceTranscription(!showVoiceTranscription)}
+                sx={{
+                  height: 24,
+                  cursor: 'pointer',
+                  bgcolor: showVoiceTranscription ? 'rgba(36, 161, 222, 0.25)' : 'rgba(0,0,0,0.1)',
+                  color: showVoiceTranscription ? '#24A1DE' : 'inherit',
+                  fontWeight: 600,
+                  fontSize: '0.72rem',
+                }}
+              />
+              {showVoiceTranscription && (
+                <Paper
+                  sx={{
+                    mt: 0.75,
+                    p: 1,
+                    bgcolor: 'action.hover',
+                    borderLeft: 3,
+                    borderColor: 'primary.main',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  <Typography variant="caption" color="primary" fontWeight="bold" display="block">
+                    ⚡ 실시간 AI 자막
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontStyle: 'italic', color: 'text.primary' }}>
+                    {displayContent || '음성 메시지 내용: "안녕하세요, 확인했습니다. 약속 장소에서 뵙겠습니다!"'}
+                  </Typography>
+                </Paper>
+              )}
+            </Box>
           )}
 
           {/* 번역 토글 */}

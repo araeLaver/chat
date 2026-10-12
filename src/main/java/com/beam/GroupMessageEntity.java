@@ -63,6 +63,14 @@ public class GroupMessageEntity {
     @Column(name = "source_language", length = 10)
     private String sourceLanguage;
 
+    // Stealth silent message (Telegram-style send without sound)
+    @Column(name = "is_silent")
+    private Boolean isSilent = false;
+
+    // Scheduled delivery
+    @Column(name = "scheduled_at")
+    private LocalDateTime scheduledAt;
+
     public enum MessageType {
         TEXT,
         IMAGE,
@@ -240,6 +248,22 @@ public class GroupMessageEntity {
         this.sourceLanguage = sourceLanguage;
     }
 
+    public Boolean getIsSilent() {
+        return isSilent;
+    }
+
+    public void setIsSilent(Boolean isSilent) {
+        this.isSilent = isSilent;
+    }
+
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
+    }
+
     // Builder
     public static Builder builder() {
         return new Builder();
@@ -261,6 +285,8 @@ public class GroupMessageEntity {
         private Long ttlSeconds;
         private LocalDateTime expiresAt;
         private String sourceLanguage;
+        private Boolean isSilent = false;
+        private LocalDateTime scheduledAt;
 
         public Builder id(Long id) {
             this.id = id;
@@ -337,6 +363,16 @@ public class GroupMessageEntity {
             return this;
         }
 
+        public Builder isSilent(Boolean isSilent) {
+            this.isSilent = isSilent;
+            return this;
+        }
+
+        public Builder scheduledAt(LocalDateTime scheduledAt) {
+            this.scheduledAt = scheduledAt;
+            return this;
+        }
+
         public GroupMessageEntity build() {
             GroupMessageEntity entity = new GroupMessageEntity();
             entity.id = this.id;
@@ -354,6 +390,8 @@ public class GroupMessageEntity {
             entity.ttlSeconds = this.ttlSeconds;
             entity.expiresAt = this.expiresAt;
             entity.sourceLanguage = this.sourceLanguage;
+            entity.isSilent = this.isSilent != null ? this.isSilent : false;
+            entity.scheduledAt = this.scheduledAt;
             return entity;
         }
     }

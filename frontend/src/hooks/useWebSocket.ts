@@ -241,6 +241,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     ttlSeconds?: number;
     replyToId?: number;
     mentions?: string[];
+    isSilent?: boolean;
+    scheduledAt?: string;
   }) => {
     send({
       type: 'message',

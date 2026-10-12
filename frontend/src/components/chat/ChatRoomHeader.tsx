@@ -8,7 +8,9 @@ import {
   MoreVert,
   Info,
   Circle,
+  Bolt,
 } from '@mui/icons-material';
+import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
 
 // 타이핑 점 애니메이션
@@ -60,6 +62,7 @@ interface ChatRoomHeaderProps {
   typingUsers?: TypingIndicator[];
   onInfoClick?: () => void;
   onMoreClick?: () => void;
+  onCatchUpClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -69,6 +72,7 @@ export function ChatRoomHeader({
   typingUsers = [],
   onInfoClick,
   onMoreClick,
+  onCatchUpClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -121,6 +125,32 @@ export function ChatRoomHeader({
           </Typography>
         ) : null}
       </Box>
+
+      {/* 3초 AI 캐치업 버튼 */}
+      {onCatchUpClick && (
+        <Button
+          size="small"
+          variant="outlined"
+          color="primary"
+          startIcon={<Bolt sx={{ color: '#FFD700' }} />}
+          onClick={onCatchUpClick}
+          sx={{
+            borderRadius: 5,
+            px: 1.5,
+            py: 0.3,
+            fontSize: '0.78rem',
+            fontWeight: 'bold',
+            textTransform: 'none',
+            bgcolor: 'rgba(36, 161, 222, 0.08)',
+            border: '1px solid rgba(36, 161, 222, 0.35)',
+            '&:hover': {
+              bgcolor: 'rgba(36, 161, 222, 0.2)',
+            },
+          }}
+        >
+          3초 캐치업
+        </Button>
+      )}
 
       <IconButton size="small" onClick={onInfoClick}>
         <Info />

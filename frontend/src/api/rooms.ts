@@ -1,5 +1,5 @@
 import apiClient from './axios';
-import type { ChatRoom, CreateRoomRequest, RoomUser } from '../types';
+import type { ChatRoom, CreateRoomRequest, RoomUser, CatchUpData } from '../types';
 
 export const roomsApi = {
   // 참여 중인 채팅방 목록
@@ -79,5 +79,11 @@ export const roomsApi = {
   // 양방향 메시지 완전 회수 (Delete for Everyone)
   deleteMessageForEveryone: async (roomId: number | string, messageId: number): Promise<void> => {
     await apiClient.delete(`/api/v1/rooms/${roomId}/messages/${messageId}`);
+  },
+
+  // 단톡방 3초 AI 캐치업 요약 조회
+  getCatchUp: async (roomId: number | string): Promise<CatchUpData> => {
+    const response = await apiClient.get<CatchUpData>(`/api/v1/rooms/${roomId}/catchup`);
+    return response.data;
   },
 };

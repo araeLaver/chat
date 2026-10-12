@@ -53,6 +53,8 @@ export function useChat(roomId?: string) {
     ttlSeconds?: number;
     replyToId?: number;
     mentions?: string[];
+    isSilent?: boolean;
+    scheduledAt?: string;
   }) => {
     if (!roomId || !content.trim()) return;
 

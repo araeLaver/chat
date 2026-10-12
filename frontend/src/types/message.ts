@@ -64,6 +64,10 @@ export interface ChatMessage {
   // 수정 상태 (텔레그램 스타일)
   editedAt?: string;
   isEdited?: boolean;
+
+  // 무소음 전송 및 예약 전송
+  isSilent?: boolean;
+  scheduledAt?: string;
 }
 
 export interface MessageReaction {
