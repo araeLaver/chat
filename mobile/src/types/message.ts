@@ -60,6 +60,12 @@ export interface ChatMessage {
 
   // Mentions
   mentions?: string[];
+
+  // Silent & Scheduled
+  isSilent?: boolean;
+  scheduledAt?: string;
+  isEdited?: boolean;
+  editedAt?: string;
 }
 
 export interface MessageReaction {

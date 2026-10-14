@@ -1,6 +1,9 @@
-import React, {useEffect, useState, useRef, useCallback} from 'react';
+import React, {useEffect, useState, useRef, useCallback, useMemo} from 'react';
 import {
   View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -17,19 +20,37 @@ import {messagesApi, reportsApi, roomsApi} from '../../api';
 import {MessageBubble} from '../../components/chat/MessageBubble';
 import {MessageInput} from '../../components/chat/MessageInput';
 import {TypingIndicator} from '../../components/common/TypingIndicator';
+import {CatchUpModal} from '../../components/chat/CatchUpModal';
 import type {ChatMessage} from '../../types';
 
 type Props = NativeStackScreenProps<ChatStackParamList, 'ChatRoom'>;
 
-export function ChatRoomScreen({route}: Props) {
-  const {roomId} = route.params;
+export function ChatRoomScreen({route, navigation}: Props) {
+  const {roomId, roomName} = route.params as any;
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [isCatchUpVisible, setIsCatchUpVisible] = useState(false);
+  const [filterTag, setFilterTag] = useState<'ALL' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART'>('ALL');
   const flatListRef = useRef<FlatList>(null);
 
   const {messages, typingUsers, addMessage, setMessages} = useChatStore();
   const {user} = useAuthStore();
   const {sendMessage, joinRoom, leaveRoom, sendTyping} =
     useWebSocket();
+
+  // Navigation Header Right: 3초 캐치업 버튼
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          style={styles.headerCatchUpButton}
+          onPress={() => setIsCatchUpVisible(true)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.headerCatchUpText}>⚡ 3초 캐치업</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation]);
 
   const roomMessages = messages.get(roomId) || [];
   const roomTypingUsers = typingUsers.get(roomId) || [];
@@ -54,8 +75,33 @@ export function ChatRoomScreen({route}: Props) {
     }
   };
 
+  const filteredMessages = useMemo(() => {
+    if (filterTag === 'ALL') return roomMessages;
+
+    return roomMessages.filter(msg => {
+      if (filterTag === 'LINK') {
+        return Boolean(msg.content?.match(/https?:\/\/[^\s]+/i));
+      }
+      if (filterTag === 'IMAGE') {
+        return msg.type === 'image' || Boolean(msg.mimeType?.startsWith('image/'));
+      }
+      if (filterTag === 'FILE') {
+        return msg.type === 'file' || (Boolean(msg.fileUrl) && !msg.mimeType?.startsWith('image/'));
+      }
+      if (filterTag === 'SMART') {
+        const text = msg.content || '';
+        return Boolean(
+          text.match(/(국민|신한|우리|하나|농협|카카오|토스|은행|\d{3,6}-\d+)/) ||
+          text.match(/(내일|오늘|모레|시\s*\d*분?|월\s*\d*일)/) ||
+          text.match(/(역|\d+번\s*출구|스타벅스|카페|식당|로|길)/)
+        );
+      }
+      return true;
+    });
+  }, [roomMessages, filterTag]);
+
   const handleSend = useCallback(
-    (content: string) => {
+    (content: string, options?: { isSilent?: boolean; scheduledAt?: string }) => {
       if (!content.trim() || !user) return;
 
       const message: ChatMessage = {
@@ -65,6 +111,8 @@ export function ChatRoomScreen({route}: Props) {
         timestamp: new Date().toISOString(),
         roomId,
         userId: user.id,
+        isSilent: options?.isSilent,
+        scheduledAt: options?.scheduledAt,
       };
 
       sendMessage(message);
@@ -217,9 +265,41 @@ export function ChatRoomScreen({route}: Props) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      
+      {/* 스마트 태그 필터 바 */}
+      <View style={styles.filterBar}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+          <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'ALL' && styles.filterChipActive]}
+            onPress={() => setFilterTag('ALL')}>
+            <Text style={[styles.filterChipText, filterTag === 'ALL' && styles.filterChipTextActive]}>전체</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'LINK' && styles.filterChipActive]}
+            onPress={() => setFilterTag('LINK')}>
+            <Text style={[styles.filterChipText, filterTag === 'LINK' && styles.filterChipTextActive]}>🔗 링크</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'IMAGE' && styles.filterChipActive]}
+            onPress={() => setFilterTag('IMAGE')}>
+            <Text style={[styles.filterChipText, filterTag === 'IMAGE' && styles.filterChipTextActive]}>📸 사진</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'FILE' && styles.filterChipActive]}
+            onPress={() => setFilterTag('FILE')}>
+            <Text style={[styles.filterChipText, filterTag === 'FILE' && styles.filterChipTextActive]}>📁 파일</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'SMART' && styles.filterChipActive]}
+            onPress={() => setFilterTag('SMART')}>
+            <Text style={[styles.filterChipText, filterTag === 'SMART' && styles.filterChipTextActive]}>⚡ 스마트</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+
       <FlatList
         ref={flatListRef}
-        data={roomMessages}
+        data={filteredMessages}
         renderItem={renderMessage}
         keyExtractor={(item, index) =>
           item.id?.toString() || `msg-${index}-${item.timestamp}`
@@ -236,6 +316,14 @@ export function ChatRoomScreen({route}: Props) {
       )}
 
       <MessageInput onSend={handleSend} onTyping={handleTyping} />
+
+      {/* 3초 AI 캐치업 모달 */}
+      <CatchUpModal
+        visible={isCatchUpVisible}
+        onClose={() => setIsCatchUpVisible(false)}
+        roomId={roomId}
+        roomName={roomName || '대화방'}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -250,6 +338,51 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#E4ECF2',
+  },
+  headerCatchUpButton: {
+    backgroundColor: 'rgba(36, 161, 222, 0.15)',
+    borderColor: '#24A1DE',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    marginRight: 8,
+  },
+  headerCatchUpText: {
+    color: '#24A1DE',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  filterBar: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E7ED',
+    paddingVertical: 6,
+  },
+  filterScroll: {
+    paddingHorizontal: 10,
+    gap: 6,
+  },
+  filterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: '#F0F4F8',
+    borderWidth: 1,
+    borderColor: '#D8E2EC',
+  },
+  filterChipActive: {
+    backgroundColor: '#24A1DE',
+    borderColor: '#24A1DE',
+  },
+  filterChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#506478',
+  },
+  filterChipTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   messageList: {
     paddingHorizontal: 12,

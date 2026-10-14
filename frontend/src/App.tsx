@@ -4,6 +4,7 @@ import { ThemeProvider, CssBaseline } from '@mui/material';
 import { lightTheme, darkTheme } from './theme';
 import { useAuthStore } from './stores/authStore';
 import { ErrorBoundary, NotificationSnackbar } from './components/common';
+import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 
 // Pages
 import { LoginPage } from './pages/LoginPage';
@@ -88,6 +89,7 @@ function App() {
           </Routes>
         </BrowserRouter>
         <NotificationSnackbar />
+        <PwaInstallBanner />
       </ErrorBoundary>
     </ThemeProvider>
   );

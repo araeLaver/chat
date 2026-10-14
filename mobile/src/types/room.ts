@@ -67,3 +67,13 @@ export interface GroupMember {
   isMuted: boolean;
   user?: User;
 }
+
+export interface CatchUpData {
+  roomId: number;
+  analyzedMessageCount: number;
+  summaries: string[];
+  actionItems: string[];
+  keyDecisions: string[];
+  keyParticipants: string[];
+  generatedAt: string;
+}

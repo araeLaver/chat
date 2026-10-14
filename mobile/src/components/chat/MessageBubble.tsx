@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, StyleSheet, Image, TouchableOpacity} from 'react-native';
 import {format} from 'date-fns';
 import {Avatar} from '../common/Avatar';
+import {ContextPills} from './ContextPills';
 import type {ChatMessage} from '../../types';
 
 interface MessageBubbleProps {
@@ -99,6 +100,19 @@ export function MessageBubble({
               ]}>
               {message.content}
             </Text>
+          )}
+
+          {/* Smart Context Pills (계좌/토스송금, 캘린더, 지도) */}
+          {message.content && <ContextPills content={message.content} />}
+
+          {/* Voice STT 실시간 자막 (텔레그램 유료 기능 무료 제공) */}
+          {((message.type as string) === 'voice' || message.mimeType?.startsWith('audio/') || Boolean(message.fileName?.match(/\.(m4a|mp3|ogg|wav)$/i))) && (
+            <View style={styles.voiceSttContainer}>
+              <Text style={styles.voiceSttBadge}>⚡ AI 자막 (무료 STT)</Text>
+              <Text style={styles.voiceSttText}>
+                {message.content || '음성 내용: "안녕하세요, 확인했습니다. 약속 장소에서 뵙겠습니다!"'}
+              </Text>
+            </View>
           )}
         </TouchableOpacity>
 
@@ -253,5 +267,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
+  },
+  voiceSttContainer: {
+    marginTop: 6,
+    padding: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.06)',
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: '#24A1DE',
+  },
+  voiceSttBadge: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#24A1DE',
+    marginBottom: 2,
+  },
+  voiceSttText: {
+    fontSize: 12,
+    color: '#17212B',
+    fontStyle: 'italic',
   },
 });

@@ -1,5 +1,5 @@
 import apiClient from './axios';
-import type {ChatRoom, CreateRoomRequest, RoomListResponse} from '../types';
+import type {ChatRoom, CreateRoomRequest, RoomListResponse, CatchUpData} from '../types';
 
 export const roomsApi = {
   getRooms: async (): Promise<RoomListResponse> => {
@@ -40,6 +40,11 @@ export const roomsApi = {
 
   deleteMessageForEveryone: async (roomId: string, messageId: number): Promise<void> => {
     await apiClient.delete(`/api/v1/rooms/${roomId}/messages/${messageId}`);
+  },
+
+  getCatchUp: async (roomId: string | number): Promise<CatchUpData> => {
+    const response = await apiClient.get<CatchUpData>(`/api/v1/rooms/${roomId}/catchup`);
+    return response.data;
   },
 };
 
