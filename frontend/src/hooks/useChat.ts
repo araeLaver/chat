@@ -151,6 +151,7 @@ export function useChat(roomId?: string) {
     handleTyping,
     toggleReaction,
     loadMoreMessages,
+    reloadHistory: () => roomId && requestHistory(roomId),
     markAsRead: () => roomId && markAsRead(roomId),
   };
 }

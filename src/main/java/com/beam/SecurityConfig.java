@@ -61,6 +61,7 @@ public class SecurityConfig {
                     "/ws/**",       // WebSocket SockJS fallback
                     "/chat",        // WebSocket 엔드포인트
                     "/chat/**",     // WebSocket SockJS fallback
+                    "/api/v1/rooms/invite/**", // Public invite link room details preview
                     "/",
                     "/index.html",
                     "/chat.html",

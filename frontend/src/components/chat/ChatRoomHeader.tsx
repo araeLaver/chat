@@ -63,6 +63,7 @@ interface ChatRoomHeaderProps {
   onInfoClick?: () => void;
   onMoreClick?: () => void;
   onCatchUpClick?: () => void;
+  onImportChatClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -73,6 +74,7 @@ export function ChatRoomHeader({
   onInfoClick,
   onMoreClick,
   onCatchUpClick,
+  onImportChatClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -125,6 +127,32 @@ export function ChatRoomHeader({
           </Typography>
         ) : null}
       </Box>
+
+      {/* 카카오톡 대화 1초 가져오기 버튼 */}
+      {onImportChatClick && (
+        <Button
+          size="small"
+          variant="outlined"
+          color="secondary"
+          onClick={onImportChatClick}
+          sx={{
+            borderRadius: 5,
+            px: 1.3,
+            py: 0.3,
+            fontSize: '0.75rem',
+            fontWeight: 'bold',
+            textTransform: 'none',
+            bgcolor: 'rgba(254, 229, 0, 0.08)',
+            color: '#FEE500',
+            border: '1px solid rgba(254, 229, 0, 0.4)',
+            '&:hover': {
+              bgcolor: 'rgba(254, 229, 0, 0.2)',
+            },
+          }}
+        >
+          📥 카톡 불러오기
+        </Button>
+      )}
 
       {/* 3초 AI 캐치업 버튼 */}
       {onCatchUpClick && (

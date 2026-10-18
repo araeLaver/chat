@@ -38,6 +38,9 @@ public class RoomController {
     private RoomMemberRepository roomMemberRepository;
 
     @Autowired
+    private RoomRepository roomRepository;
+
+    @Autowired
     private JwtUtil jwtUtil;
 
     @Operation(summary = "채팅방 생성", description = "새로운 그룹 채팅방을 생성합니다")
@@ -110,6 +113,41 @@ public class RoomController {
             Long userId = AuthUtil.extractUserId(token, jwtUtil);
             roomService.deleteRoom(roomId, userId);
             return ResponseEntity.ok(ResponseHelper.success("Room deleted successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "초대 링크 방 정보 조회 (공개)", description = "초대 링크 또는 핸들을 통해 방 정보를 공개 조회합니다")
+    @GetMapping("/invite/{identifier}")
+    public ResponseEntity<?> getInviteInfo(
+            @Parameter(description = "방 ID 또는 @핸들") @PathVariable String identifier) {
+        try {
+            Optional<RoomEntity> roomOpt;
+            if (identifier.startsWith("@") || (identifier.matches("^[a-zA-Z0-9_]+$") && !identifier.matches("^\\d+$"))) {
+                String handle = identifier.startsWith("@") ? identifier : "@" + identifier;
+                roomOpt = roomRepository.findByHandleAndIsActiveTrue(handle);
+            } else {
+                Long roomId = Long.parseLong(identifier);
+                roomOpt = roomRepository.findByIdAndIsActiveTrue(roomId);
+            }
+
+            if (roomOpt.isEmpty()) {
+                return ResponseEntity.status(404).body(Map.of("error", "해당 초대 대화방을 찾을 수 없습니다."));
+            }
+
+            RoomEntity room = roomOpt.get();
+            Map<String, Object> res = new HashMap<>();
+            res.put("id", room.getId());
+            res.put("roomName", room.getRoomName());
+            res.put("description", room.getDescription());
+            res.put("currentMembers", room.getCurrentMembers());
+            res.put("maxMembers", room.getMaxMembers());
+            res.put("roomImageUrl", room.getRoomImageUrl());
+            res.put("handle", room.getHandle());
+            res.put("roomType", room.getRoomType().toString());
+
+            return ResponseEntity.ok(res);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
         }
@@ -190,7 +228,9 @@ public class RoomController {
                 Map<String, Object> msgMap = new HashMap<>();
                 msgMap.put("id", msg.getId());
                 msgMap.put("senderId", msg.getSenderId());
-                msgMap.put("senderName", senderOpt.map(UserEntity::getDisplayName).orElse("Unknown"));
+                msgMap.put("senderName", (msg.getSenderName() != null && !msg.getSenderName().isBlank())
+                        ? msg.getSenderName()
+                        : senderOpt.map(UserEntity::getDisplayName).orElse("Unknown"));
                 msgMap.put("content", msg.getContent());
                 msgMap.put("messageType", msg.getMessageType().toString());
                 msgMap.put("timestamp", msg.getTimestamp().toString());

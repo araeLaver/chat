@@ -71,6 +71,10 @@ public class GroupMessageEntity {
     @Column(name = "scheduled_at")
     private LocalDateTime scheduledAt;
 
+    // External imported sender display name (e.g. KakaoTalk migration)
+    @Column(name = "sender_name", length = 100)
+    private String senderName;
+
     public enum MessageType {
         TEXT,
         IMAGE,
@@ -264,6 +268,14 @@ public class GroupMessageEntity {
         this.scheduledAt = scheduledAt;
     }
 
+    public String getSenderName() {
+        return senderName;
+    }
+
+    public void setSenderName(String senderName) {
+        this.senderName = senderName;
+    }
+
     // Builder
     public static Builder builder() {
         return new Builder();
@@ -287,6 +299,7 @@ public class GroupMessageEntity {
         private String sourceLanguage;
         private Boolean isSilent = false;
         private LocalDateTime scheduledAt;
+        private String senderName;
 
         public Builder id(Long id) {
             this.id = id;
@@ -373,6 +386,11 @@ public class GroupMessageEntity {
             return this;
         }
 
+        public Builder senderName(String senderName) {
+            this.senderName = senderName;
+            return this;
+        }
+
         public GroupMessageEntity build() {
             GroupMessageEntity entity = new GroupMessageEntity();
             entity.id = this.id;
@@ -392,6 +410,7 @@ public class GroupMessageEntity {
             entity.sourceLanguage = this.sourceLanguage;
             entity.isSilent = this.isSilent != null ? this.isSilent : false;
             entity.scheduledAt = this.scheduledAt;
+            entity.senderName = this.senderName;
             return entity;
         }
     }

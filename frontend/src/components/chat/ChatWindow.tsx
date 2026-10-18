@@ -6,6 +6,7 @@ import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { ChatRoomHeader } from './ChatRoomHeader';
 import { CatchUpModal } from './CatchUpModal';
+import { ChatImportModal } from './ChatImportModal';
 import { useChat } from '../../hooks/useChat';
 
 export function ChatWindow() {
@@ -27,9 +28,11 @@ export function ChatWindow() {
     sendMessage,
     sendFile,
     handleTyping,
+    reloadHistory,
   } = useChat(roomId || undefined);
 
   const [isCatchUpOpen, setIsCatchUpOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   // 선택된 방이 없는 경우
   if (!roomId) {
@@ -71,6 +74,7 @@ export function ChatWindow() {
         isOnline={currentConversation?.otherUser?.isOnline}
         typingUsers={typingUsers}
         onCatchUpClick={currentRoom ? () => setIsCatchUpOpen(true) : undefined}
+        onImportChatClick={currentRoom ? () => setIsImportOpen(true) : undefined}
       />
 
       {/* 메시지 목록 */}
@@ -105,6 +109,19 @@ export function ChatWindow() {
           onClose={() => setIsCatchUpOpen(false)}
           roomId={currentRoom.id}
           roomName={currentRoom.name}
+        />
+      )}
+
+      {/* 카카오톡 / 텔레그램 1초 대화 마이그레이션 모달 */}
+      {currentRoom && (
+        <ChatImportModal
+          isOpen={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          roomId={currentRoom.id}
+          roomName={currentRoom.name}
+          onImportSuccess={() => {
+            if (reloadHistory) reloadHistory();
+          }}
         />
       )}
     </Box>
