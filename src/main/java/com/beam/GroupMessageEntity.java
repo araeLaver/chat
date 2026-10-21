@@ -75,13 +75,19 @@ public class GroupMessageEntity {
     @Column(name = "sender_name", length = 100)
     private String senderName;
 
+    // View-once ephemeral message (Instagram/Telegram secret view-once)
+    @Column(name = "is_view_once")
+    private Boolean isViewOnce = false;
+
     public enum MessageType {
         TEXT,
         IMAGE,
         FILE,
         VOICE,
         VIDEO,
-        SYSTEM
+        SYSTEM,
+        POLL,
+        BILL
     }
 
     public GroupMessageEntity() {
@@ -276,6 +282,14 @@ public class GroupMessageEntity {
         this.senderName = senderName;
     }
 
+    public Boolean getIsViewOnce() {
+        return isViewOnce != null ? isViewOnce : false;
+    }
+
+    public void setIsViewOnce(Boolean isViewOnce) {
+        this.isViewOnce = isViewOnce;
+    }
+
     // Builder
     public static Builder builder() {
         return new Builder();
@@ -300,6 +314,7 @@ public class GroupMessageEntity {
         private Boolean isSilent = false;
         private LocalDateTime scheduledAt;
         private String senderName;
+        private Boolean isViewOnce = false;
 
         public Builder id(Long id) {
             this.id = id;
@@ -391,6 +406,11 @@ public class GroupMessageEntity {
             return this;
         }
 
+        public Builder isViewOnce(Boolean isViewOnce) {
+            this.isViewOnce = isViewOnce;
+            return this;
+        }
+
         public GroupMessageEntity build() {
             GroupMessageEntity entity = new GroupMessageEntity();
             entity.id = this.id;
@@ -411,6 +431,7 @@ public class GroupMessageEntity {
             entity.isSilent = this.isSilent != null ? this.isSilent : false;
             entity.scheduledAt = this.scheduledAt;
             entity.senderName = this.senderName;
+            entity.isViewOnce = this.isViewOnce != null ? this.isViewOnce : false;
             return entity;
         }
     }

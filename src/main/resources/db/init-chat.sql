@@ -149,7 +149,7 @@ CREATE TABLE group_messages (
     read_count INTEGER NOT NULL DEFAULT 0,
     is_deleted BOOLEAN NOT NULL DEFAULT false,
     deleted_at TIMESTAMP,
-    CONSTRAINT chk_gm_message_type CHECK (message_type IN ('TEXT', 'IMAGE', 'FILE', 'VOICE', 'VIDEO', 'SYSTEM'))
+    CONSTRAINT chk_gm_message_type CHECK (message_type IN ('TEXT', 'IMAGE', 'FILE', 'VOICE', 'VIDEO', 'SYSTEM', 'POLL', 'BILL'))
 );
 
 CREATE INDEX idx_gm_room_timestamp ON group_messages(room_id, timestamp);

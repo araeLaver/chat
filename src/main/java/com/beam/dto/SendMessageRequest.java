@@ -13,10 +13,30 @@ public class SendMessageRequest {
     @Size(max = 5000, message = "메시지는 5000자를 초과할 수 없습니다")
     private String content;
 
-    @Pattern(regexp = "TEXT|IMAGE|FILE|LINK", message = "메시지 타입은 TEXT, IMAGE, FILE, LINK만 가능합니다")
+    @Pattern(regexp = "TEXT|IMAGE|FILE|LINK|POLL|BILL|SYSTEM|VOICE|VIDEO", message = "유효하지 않은 메시지 타입입니다")
     private String messageType = "TEXT";
 
+    private Boolean isViewOnce = false;
+
+    private Boolean isSilent = false;
+
     public SendMessageRequest() {
+    }
+
+    public Boolean getIsViewOnce() {
+        return isViewOnce != null ? isViewOnce : false;
+    }
+
+    public void setIsViewOnce(Boolean isViewOnce) {
+        this.isViewOnce = isViewOnce;
+    }
+
+    public Boolean getIsSilent() {
+        return isSilent != null ? isSilent : false;
+    }
+
+    public void setIsSilent(Boolean isSilent) {
+        this.isSilent = isSilent;
     }
 
     // Getters

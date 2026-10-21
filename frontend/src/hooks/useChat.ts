@@ -55,6 +55,7 @@ export function useChat(roomId?: string) {
     mentions?: string[];
     isSilent?: boolean;
     scheduledAt?: string;
+    isViewOnce?: boolean;
   }) => {
     if (!roomId || !content.trim()) return;
 

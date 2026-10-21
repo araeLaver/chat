@@ -17,7 +17,9 @@ export type MessageType =
   | 'pong'
   | 'dm'
   | 'dmHistory'
-  | 'system';
+  | 'system'
+  | 'poll'
+  | 'bill';
 
 export type SecurityType = 'NORMAL' | 'CONFIDENTIAL' | 'SECRET';
 
@@ -68,6 +70,10 @@ export interface ChatMessage {
   // 무소음 전송 및 예약 전송
   isSilent?: boolean;
   scheduledAt?: string;
+
+  // 1회 열람 안심 폭파 및 삭제 상태
+  isViewOnce?: boolean;
+  isDeleted?: boolean;
 }
 
 export interface MessageReaction {

@@ -10,6 +10,11 @@ import {
   ListItemText,
   Chip,
   Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
 } from '@mui/material';
 import {
   Send,
@@ -21,14 +26,11 @@ import {
   VolumeOff,
   ScheduleSend,
   ArrowDropDown,
+  Visibility,
+  Poll,
+  ReceiptLong,
 } from '@mui/icons-material';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-} from '@mui/material';
+import { CreateActionModal } from './CreateActionModal';
 
 interface MessageInputProps {
   onSendMessage: (content: string, options?: {
@@ -37,6 +39,7 @@ interface MessageInputProps {
     mentions?: string[];
     isSilent?: boolean;
     scheduledAt?: string;
+    isViewOnce?: boolean;
   }) => void;
   onSendFile: (file: File) => void;
   onTyping: () => void;
@@ -72,13 +75,15 @@ export function MessageInput({
   const [attachMenuAnchor, setAttachMenuAnchor] = useState<null | HTMLElement>(null);
   const [sendMenuAnchor, setSendMenuAnchor] = useState<null | HTMLElement>(null);
   const [isSilentMode, setIsSilentMode] = useState(false);
+  const [isViewOnceMode, setIsViewOnceMode] = useState(false);
+  const [actionModalOpen, setActionModalOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSend = (options?: { silent?: boolean; schedule?: string }) => {
+  const handleSend = (options?: { silent?: boolean; schedule?: string; viewOnce?: boolean }) => {
     const trimmed = message.trim();
     if (!trimmed) return;
 
@@ -87,11 +92,13 @@ export function MessageInput({
       replyToId: replyTo?.id,
       isSilent: options?.silent !== undefined ? options.silent : isSilentMode,
       scheduledAt: options?.schedule !== undefined ? options.schedule : (scheduledTime || undefined),
+      isViewOnce: options?.viewOnce !== undefined ? options.viewOnce : isViewOnceMode,
     });
 
     setMessage('');
     setTtlSeconds(0);
     setIsSilentMode(false);
+    setIsViewOnceMode(false);
     setScheduledTime('');
     setSendMenuAnchor(null);
     onCancelReply?.();
@@ -192,18 +199,39 @@ export function MessageInput({
             onDelete={() => setScheduledTime('')}
           />
         )}
+        {isViewOnceMode && (
+          <Chip
+            icon={<Visibility fontSize="small" />}
+            label="👁️ 1회 열람 모드 (5초 뒤 자동 폭파)"
+            size="small"
+            color="secondary"
+            onDelete={() => setIsViewOnceMode(false)}
+          />
+        )}
       </Box>
 
       {/* 입력 영역 */}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.5 }}>
         {/* 첨부 버튼 */}
-        <Tooltip title="파일 첨부">
+        <Tooltip title="파일/투표/정산 첨부">
           <IconButton
             onClick={(e) => setAttachMenuAnchor(e.currentTarget)}
             disabled={disabled}
             size="small"
           >
             <AttachFile />
+          </IconButton>
+        </Tooltip>
+
+        {/* 1회 열람 토글 버튼 */}
+        <Tooltip title="1회 열람 안심 모드 (열람 후 5초 뒤 자동 폭파)">
+          <IconButton
+            onClick={() => setIsViewOnceMode(!isViewOnceMode)}
+            disabled={disabled}
+            size="small"
+            color={isViewOnceMode ? 'secondary' : 'default'}
+          >
+            <Visibility />
           </IconButton>
         </Tooltip>
 
@@ -278,11 +306,23 @@ export function MessageInput({
           </ListItemIcon>
           <ListItemText>이미지</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => fileInputRef.current?.click()}>
+        <MenuItem onClick={() => { setAttachMenuAnchor(null); fileInputRef.current?.click(); }}>
           <ListItemIcon>
             <InsertDriveFile />
           </ListItemIcon>
-          <ListItemText>파일</ListItemText>
+          <ListItemText>파일 전송</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setAttachMenuAnchor(null); setActionModalOpen(true); }}>
+          <ListItemIcon>
+            <Poll color="primary" />
+          </ListItemIcon>
+          <ListItemText>📊 실시간 투표 만들기</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setAttachMenuAnchor(null); setActionModalOpen(true); }}>
+          <ListItemIcon>
+            <ReceiptLong sx={{ color: '#10B981' }} />
+          </ListItemIcon>
+          <ListItemText>💸 1초 N빵 정산 만들기</ListItemText>
         </MenuItem>
       </Menu>
 
@@ -377,6 +417,14 @@ export function MessageInput({
         accept="image/*"
         hidden
         onChange={handleFileSelect}
+      />
+      {/* 실시간 투표 / 1초 N빵 정산 모달 */}
+      <CreateActionModal
+        isOpen={actionModalOpen}
+        onClose={() => setActionModalOpen(false)}
+        onSendActionMessage={(content) => {
+          onSendMessage(content);
+        }}
       />
     </Box>
   );

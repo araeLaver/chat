@@ -27,6 +27,9 @@ import { useAuthStore } from '../../stores/authStore';
 import { roomsApi } from '../../api/rooms';
 import { showSuccess } from '../../stores/notificationStore';
 import { ContextPills } from './ContextPills';
+import { ViewOnceBubble } from './ViewOnceBubble';
+import { PollCard, type PollData } from './PollCard';
+import { SplitBillCard, type SplitBillData } from './SplitBillCard';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -61,6 +64,46 @@ export function MessageItem({
   const [isEdited, setIsEdited] = useState(Boolean(message.editedAt || message.isEdited));
   const [isUnsent, setIsUnsent] = useState(false);
   const [showVoiceTranscription, setShowVoiceTranscription] = useState(false);
+  const [inlineTranslation, setInlineTranslation] = useState<string | null>(null);
+  const [translating, setTranslating] = useState<boolean>(false);
+
+  // Check special message types
+  const isViewOnceMessage = Boolean(message.isViewOnce);
+  let pollData: PollData | null = null;
+  let billData: SplitBillData | null = null;
+
+  if (displayContent.startsWith('[POLL:') && displayContent.endsWith(']')) {
+    try {
+      pollData = JSON.parse(displayContent.slice(6, -1));
+    } catch {}
+  } else if (displayContent.startsWith('[BILL:') && displayContent.endsWith(']')) {
+    try {
+      billData = JSON.parse(displayContent.slice(6, -1));
+    } catch {}
+  }
+
+  const handleToggleTranslation = async () => {
+    if (inlineTranslation) {
+      setInlineTranslation(null);
+      return;
+    }
+    setTranslating(true);
+    try {
+      const isKorean = /[가-힣]/.test(displayContent);
+      const langpair = isKorean ? 'ko|en' : 'en|ko';
+      const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(displayContent)}&langpair=${langpair}`);
+      const json = await res.json();
+      if (json?.responseData?.translatedText) {
+        setInlineTranslation(json.responseData.translatedText);
+      } else {
+        setInlineTranslation('번역을 완료할 수 없습니다.');
+      }
+    } catch (err) {
+      setInlineTranslation('번역 서비스 일시 오류');
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const isOwnMessage = message.sender === user?.username;
 
@@ -254,8 +297,20 @@ export function MessageItem({
             </Box>
           )}
 
-          {/* 텍스트 수정 모드 or 표시 모드 */}
-          {isEditing ? (
+          {/* 1회 열람 메시지 */}
+          {isViewOnceMessage ? (
+            <ViewOnceBubble
+              messageId={message.id}
+              roomId={message.roomId}
+              content={displayContent}
+              isMine={isOwnMessage}
+              isDeleted={message.isDeleted}
+            />
+          ) : pollData ? (
+            <PollCard data={pollData} isMine={isOwnMessage} />
+          ) : billData ? (
+            <SplitBillCard data={billData} isMine={isOwnMessage} />
+          ) : isEditing ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 220 }}>
               <TextField
                 size="small"
@@ -275,9 +330,49 @@ export function MessageItem({
             </Box>
           ) : (
             displayContent && (
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                {showTranslation && hasTranslation ? message.translatedContent : displayContent}
-              </Typography>
+              <>
+                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  {showTranslation && hasTranslation ? message.translatedContent : displayContent}
+                </Typography>
+                {/* 실시간 무료 인라인 번역 */}
+                {displayContent.length > 3 && (
+                  <Box sx={{ mt: 0.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Chip
+                        icon={<Translate sx={{ fontSize: '13px !important' }} />}
+                        label={translating ? '번역 중...' : inlineTranslation ? '원문 보기' : '🌐 실시간 번역'}
+                        size="small"
+                        onClick={handleToggleTranslation}
+                        sx={{
+                          height: 20,
+                          fontSize: '0.68rem',
+                          cursor: 'pointer',
+                          bgcolor: inlineTranslation ? 'rgba(36, 161, 222, 0.2)' : 'rgba(0,0,0,0.06)',
+                          color: inlineTranslation ? '#24A1DE' : 'inherit',
+                        }}
+                      />
+                    </Box>
+                    {inlineTranslation && (
+                      <Paper
+                        sx={{
+                          p: 1,
+                          bgcolor: 'rgba(36, 161, 222, 0.08)',
+                          borderLeft: 3,
+                          borderColor: '#24A1DE',
+                          borderRadius: 1,
+                        }}
+                      >
+                        <Typography variant="caption" sx={{ color: '#24A1DE', fontWeight: 'bold', display: 'block' }}>
+                          🌐 인라인 번역 결과
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
+                          {inlineTranslation}
+                        </Typography>
+                      </Paper>
+                    )}
+                  </Box>
+                )}
+              </>
             )
           )}
 

@@ -250,6 +250,14 @@ public class RoomService {
     @CacheEvict(value = "messages", key = "#roomId")
     public GroupMessageEntity sendMessage(Long roomId, Long senderId, String content,
                                           GroupMessageEntity.MessageType messageType) {
+        return sendMessage(roomId, senderId, content, messageType, false, false);
+    }
+
+    @Transactional
+    @CacheEvict(value = "messages", key = "#roomId")
+    public GroupMessageEntity sendMessage(Long roomId, Long senderId, String content,
+                                          GroupMessageEntity.MessageType messageType,
+                                          Boolean isViewOnce, Boolean isSilent) {
         RoomEntity room = roomRepository.findByIdAndIsActiveTrue(roomId)
             .orElseThrow(() -> RoomException.notFound(roomId));
 
@@ -281,7 +289,7 @@ public class RoomService {
             isEncrypted = true;
         }
 
-        MessageSecurityType securityType = (room.getRoomType() == RoomEntity.RoomType.SECRET)
+        MessageSecurityType securityType = (room.getRoomType() == RoomEntity.RoomType.SECRET || (isViewOnce != null && isViewOnce))
             ? MessageSecurityType.SECRET
             : MessageSecurityType.NORMAL;
 
@@ -294,14 +302,16 @@ public class RoomService {
             .readCount(0)
             .isEncrypted(isEncrypted)
             .securityType(securityType)
+            .isViewOnce(isViewOnce != null ? isViewOnce : false)
+            .isSilent(isSilent != null ? isSilent : false)
             .build();
 
         message = groupMessageRepository.save(message);
 
         // 미리보기는 원본 저장 (UI 표시용)
-        String preview = content != null && content.length() > 50
-            ? content.substring(0, 50) + "..."
-            : content;
+        String preview = (isViewOnce != null && isViewOnce)
+            ? "🔒 1회 열람 메시지"
+            : (content != null && content.length() > 50 ? content.substring(0, 50) + "..." : content);
         room.setLastMessage(preview);
         room.setLastMessageTime(message.getTimestamp());
         room.setLastMessageSenderId(senderId);

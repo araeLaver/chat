@@ -19,7 +19,7 @@ public class ChatMessage {
 
     private String timestamp;
 
-    @Pattern(regexp = "^(message|joinRoom|createRoom|createDirectMessage|deleteRoom|file|getHistory|markAsRead|ping|pong)?$",
+    @Pattern(regexp = "^(message|joinRoom|createRoom|createDirectMessage|deleteRoom|file|getHistory|markAsRead|ping|pong|poll|bill)?$",
              message = "유효하지 않은 메시지 타입입니다")
     private String type;
 
@@ -58,6 +58,10 @@ public class ChatMessage {
     private String originalContent;
     private String sourceLanguage;
     private Boolean isTranslated = false;
+
+    // Stealth & Ephemeral fields
+    private Boolean isSilent = false;
+    private Boolean isViewOnce = false;
 
     // Reply/Quote fields
     @Positive(message = "인용 메시지 ID는 양수여야 합니다")
@@ -244,5 +248,21 @@ public class ChatMessage {
 
     public void setReplyToContent(String replyToContent) {
         this.replyToContent = replyToContent;
+    }
+
+    public Boolean getIsSilent() {
+        return isSilent != null ? isSilent : false;
+    }
+
+    public void setIsSilent(Boolean isSilent) {
+        this.isSilent = isSilent;
+    }
+
+    public Boolean getIsViewOnce() {
+        return isViewOnce != null ? isViewOnce : false;
+    }
+
+    public void setIsViewOnce(Boolean isViewOnce) {
+        this.isViewOnce = isViewOnce;
     }
 }

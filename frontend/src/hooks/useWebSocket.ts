@@ -243,6 +243,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     mentions?: string[];
     isSilent?: boolean;
     scheduledAt?: string;
+    isViewOnce?: boolean;
   }) => {
     send({
       type: 'message',

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -39,6 +40,9 @@ public class RoomController {
 
     @Autowired
     private RoomRepository roomRepository;
+
+    @Autowired
+    private GroupMessageRepository groupMessageRepository;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -203,12 +207,15 @@ public class RoomController {
 
         GroupMessageEntity.MessageType messageType = GroupMessageEntity.MessageType.valueOf(request.getMessageType());
 
-        GroupMessageEntity message = roomService.sendMessage(roomId, userId, request.getContent(), messageType);
+        GroupMessageEntity message = roomService.sendMessage(roomId, userId, request.getContent(), messageType,
+                request.getIsViewOnce(), request.getIsSilent());
 
         return ResponseEntity.ok(ResponseHelper.builder()
             .put("messageId", message.getId())
             .put("content", message.getContent())
             .put("timestamp", message.getTimestamp().toString())
+            .put("isViewOnce", message.getIsViewOnce())
+            .put("isSilent", message.getIsSilent())
             .build());
     }
 
@@ -238,6 +245,9 @@ public class RoomController {
                 msgMap.put("securityType", msg.getSecurityType() != null ? msg.getSecurityType().toString() : "NORMAL");
                 msgMap.put("readCount", msg.getReadCount());
                 msgMap.put("isMine", msg.getSenderId().equals(userId));
+                msgMap.put("isSilent", msg.getIsSilent() != null ? msg.getIsSilent() : false);
+                msgMap.put("isViewOnce", msg.getIsViewOnce());
+                msgMap.put("isDeleted", msg.getIsDeleted() != null ? msg.getIsDeleted() : false);
 
                 return msgMap;
             }).collect(Collectors.toList());
@@ -245,6 +255,30 @@ public class RoomController {
             Collections.reverse(result);
 
             return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "1회 열람 메시지 즉시 파기", description = "1회 열람 메시지를 확인 후 5초 뒤 서버에서 영구 삭제 처리합니다")
+    @PostMapping("/{roomId}/messages/{messageId}/burn")
+    public ResponseEntity<?> burnMessage(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "메시지 ID") @PathVariable Long messageId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            Optional<GroupMessageEntity> msgOpt = groupMessageRepository.findById(messageId);
+            if (msgOpt.isPresent()) {
+                GroupMessageEntity msg = msgOpt.get();
+                if (msg.getRoomId().equals(roomId)) {
+                    msg.setIsDeleted(true);
+                    msg.setDeletedAt(LocalDateTime.now());
+                    msg.setContent("🔥 열람 후 자동 파기된 메시지입니다");
+                    groupMessageRepository.save(msg);
+                }
+            }
+            return ResponseEntity.ok(Map.of("success", true, "messageId", messageId));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
         }
