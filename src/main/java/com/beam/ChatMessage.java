@@ -19,7 +19,7 @@ public class ChatMessage {
 
     private String timestamp;
 
-    @Pattern(regexp = "^(message|joinRoom|createRoom|createDirectMessage|deleteRoom|file|getHistory|markAsRead|ping|pong|poll|bill)?$",
+    @Pattern(regexp = "^(message|joinRoom|createRoom|createDirectMessage|deleteRoom|file|getHistory|markAsRead|ping|pong|poll|bill|signal|p2p_file)?$",
              message = "유효하지 않은 메시지 타입입니다")
     private String type;
 

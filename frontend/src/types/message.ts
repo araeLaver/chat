@@ -19,7 +19,9 @@ export type MessageType =
   | 'dmHistory'
   | 'system'
   | 'poll'
-  | 'bill';
+  | 'bill'
+  | 'p2p_file'
+  | 'signal';
 
 export type SecurityType = 'NORMAL' | 'CONFIDENTIAL' | 'SECRET';
 

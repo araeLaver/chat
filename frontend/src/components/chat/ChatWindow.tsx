@@ -7,6 +7,7 @@ import { MessageInput } from './MessageInput';
 import { ChatRoomHeader } from './ChatRoomHeader';
 import { CatchUpModal } from './CatchUpModal';
 import { ChatImportModal } from './ChatImportModal';
+import { AiDigestModal } from './AiDigestModal';
 import { useChat } from '../../hooks/useChat';
 
 export function ChatWindow() {
@@ -33,6 +34,7 @@ export function ChatWindow() {
 
   const [isCatchUpOpen, setIsCatchUpOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isAiDigestOpen, setIsAiDigestOpen] = useState(false);
 
   // 선택된 방이 없는 경우
   if (!roomId) {
@@ -75,6 +77,7 @@ export function ChatWindow() {
         typingUsers={typingUsers}
         onCatchUpClick={currentRoom ? () => setIsCatchUpOpen(true) : undefined}
         onImportChatClick={currentRoom ? () => setIsImportOpen(true) : undefined}
+        onAiDigestClick={currentRoom ? () => setIsAiDigestOpen(true) : undefined}
       />
 
       {/* 메시지 목록 */}
@@ -124,6 +127,13 @@ export function ChatWindow() {
           }}
         />
       )}
+
+      {/* AI 3줄 요약 & 액션 모달 */}
+      <AiDigestModal
+        roomId={currentRoom?.id || roomId || ''}
+        isOpen={isAiDigestOpen}
+        onClose={() => setIsAiDigestOpen(false)}
+      />
     </Box>
   );
 }

@@ -150,6 +150,11 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     messageSender.broadcastToRoom(message.getRoomId(), message);
                 }
                 break;
+            case "signal":
+                if (message.getRoomId() != null) {
+                    messageSender.broadcastToRoomExceptSender(message.getRoomId(), message, session.getId());
+                }
+                break;
             case "pong":
                 // Heartbeat pong 응답 처리
                 sessionManager.handlePong(session.getId());

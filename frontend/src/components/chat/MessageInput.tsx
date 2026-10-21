@@ -29,8 +29,10 @@ import {
   Visibility,
   Poll,
   ReceiptLong,
+  FlashOn,
 } from '@mui/icons-material';
 import { CreateActionModal } from './CreateActionModal';
+import { webrtcTransferManager } from '../../utils/webrtcFileTransfer';
 
 interface MessageInputProps {
   onSendMessage: (content: string, options?: {
@@ -82,6 +84,18 @@ export function MessageInput({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const p2pFileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleP2PFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const metadata = webrtcTransferManager.registerFile(file);
+    const content = `[P2P_FILE:${JSON.stringify(metadata)}]`;
+    onSendMessage(content);
+    if (p2pFileInputRef.current) {
+      p2pFileInputRef.current.value = '';
+    }
+  };
 
   const handleSend = (options?: { silent?: boolean; schedule?: string; viewOnce?: boolean }) => {
     const trimmed = message.trim();
@@ -324,6 +338,15 @@ export function MessageInput({
           </ListItemIcon>
           <ListItemText>💸 1초 N빵 정산 만들기</ListItemText>
         </MenuItem>
+        <MenuItem onClick={() => { setAttachMenuAnchor(null); p2pFileInputRef.current?.click(); }}>
+          <ListItemIcon>
+            <FlashOn sx={{ color: '#24A1DE' }} />
+          </ListItemIcon>
+          <ListItemText
+            primary="⚡ P2P 대용량 파일 빔"
+            secondary="초대용량 무제한 직통 전송 (서버저장 0원)"
+          />
+        </MenuItem>
       </Menu>
 
       {/* TTL 메뉴 */}
@@ -417,6 +440,12 @@ export function MessageInput({
         accept="image/*"
         hidden
         onChange={handleFileSelect}
+      />
+      <input
+        ref={p2pFileInputRef}
+        type="file"
+        hidden
+        onChange={handleP2PFileSelect}
       />
       {/* 실시간 투표 / 1초 N빵 정산 모달 */}
       <CreateActionModal

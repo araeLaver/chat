@@ -64,6 +64,22 @@ public class WebSocketMessageSender {
         }
     }
 
+    public void broadcastToRoomExceptSender(String roomId, ChatMessage message, String senderSessionId) throws Exception {
+        ChatRoom room = roomManager.getRoom(roomId);
+        if (room == null) return;
+
+        String messageJson = objectMapper.writeValueAsString(message);
+        for (User user : room.getUsers().values()) {
+            if (senderSessionId != null && senderSessionId.equals(user.getSessionId())) {
+                continue;
+            }
+            WebSocketSession userSession = sessionManager.findSessionById(user.getSessionId());
+            if (userSession != null && userSession.isOpen()) {
+                userSession.sendMessage(new TextMessage(messageJson));
+            }
+        }
+    }
+
     /**
      * 번역 기능이 포함된 브로드캐스트
      * 각 수신자의 언어 설정에 따라 개인화된 번역 메시지 전송

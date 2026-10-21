@@ -30,6 +30,7 @@ import { ContextPills } from './ContextPills';
 import { ViewOnceBubble } from './ViewOnceBubble';
 import { PollCard, type PollData } from './PollCard';
 import { SplitBillCard, type SplitBillData } from './SplitBillCard';
+import { P2PFileCard } from './P2PFileCard';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -71,6 +72,15 @@ export function MessageItem({
   const isViewOnceMessage = Boolean(message.isViewOnce);
   let pollData: PollData | null = null;
   let billData: SplitBillData | null = null;
+
+  const isP2PFile = message.type === 'p2p_file' ||
+    (displayContent.startsWith('[P2P_FILE:') && displayContent.endsWith(']')) ||
+    (displayContent.includes('"fileId"') && displayContent.includes('beam_'));
+
+  let p2pFileContent = displayContent;
+  if (displayContent.startsWith('[P2P_FILE:') && displayContent.endsWith(']')) {
+    p2pFileContent = displayContent.slice(10, -1);
+  }
 
   if (displayContent.startsWith('[POLL:') && displayContent.endsWith(']')) {
     try {
@@ -305,6 +315,12 @@ export function MessageItem({
               content={displayContent}
               isMine={isOwnMessage}
               isDeleted={message.isDeleted}
+            />
+          ) : isP2PFile ? (
+            <P2PFileCard
+              content={p2pFileContent}
+              isMine={isOwnMessage}
+              roomId={message.roomId}
             />
           ) : pollData ? (
             <PollCard data={pollData} isMine={isOwnMessage} />

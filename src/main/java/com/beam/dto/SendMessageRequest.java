@@ -13,7 +13,7 @@ public class SendMessageRequest {
     @Size(max = 5000, message = "메시지는 5000자를 초과할 수 없습니다")
     private String content;
 
-    @Pattern(regexp = "TEXT|IMAGE|FILE|LINK|POLL|BILL|SYSTEM|VOICE|VIDEO", message = "유효하지 않은 메시지 타입입니다")
+    @Pattern(regexp = "TEXT|IMAGE|FILE|LINK|POLL|BILL|P2P_FILE|SYSTEM|VOICE|VIDEO", message = "유효하지 않은 메시지 타입입니다")
     private String messageType = "TEXT";
 
     private Boolean isViewOnce = false;

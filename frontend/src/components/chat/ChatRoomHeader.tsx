@@ -64,6 +64,7 @@ interface ChatRoomHeaderProps {
   onMoreClick?: () => void;
   onCatchUpClick?: () => void;
   onImportChatClick?: () => void;
+  onAiDigestClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -75,6 +76,7 @@ export function ChatRoomHeader({
   onMoreClick,
   onCatchUpClick,
   onImportChatClick,
+  onAiDigestClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -151,6 +153,31 @@ export function ChatRoomHeader({
           }}
         >
           📥 카톡 불러오기
+        </Button>
+      )}
+
+      {/* AI 3줄 요약 & 액션 버튼 */}
+      {onAiDigestClick && (
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={onAiDigestClick}
+          sx={{
+            borderRadius: 5,
+            px: 1.3,
+            py: 0.3,
+            fontSize: '0.78rem',
+            fontWeight: 'bold',
+            textTransform: 'none',
+            bgcolor: 'rgba(168, 85, 247, 0.1)',
+            color: '#c084fc',
+            border: '1px solid rgba(168, 85, 247, 0.4)',
+            '&:hover': {
+              bgcolor: 'rgba(168, 85, 247, 0.25)',
+            },
+          }}
+        >
+          ✨ AI 3줄 요약
         </Button>
       )}
 

@@ -47,6 +47,9 @@ public class RoomController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private AiDigestService aiDigestService;
+
     @Operation(summary = "채팅방 생성", description = "새로운 그룹 채팅방을 생성합니다")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "채팅방 생성 성공"),
@@ -279,6 +282,24 @@ public class RoomController {
                 }
             }
             return ResponseEntity.ok(Map.of("success", true, "messageId", messageId));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "대화방 AI 3줄 요약 및 스마트 할일/일정 추출", description = "최근 대화 내역을 분석하여 핵심 3줄 요약과 약속/할일/정산 액션 아이템을 도출합니다")
+    @GetMapping("/{roomId}/ai-digest")
+    public ResponseEntity<?> getRoomAiDigest(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            // Verify membership
+            roomMemberRepository.findByRoomIdAndUserIdAndIsActiveTrue(roomId, userId)
+                    .orElseThrow(() -> new IllegalArgumentException("방 참여자만 AI 요약을 조회할 수 있습니다"));
+
+            Map<String, Object> digest = aiDigestService.generateDigest(roomId);
+            return ResponseEntity.ok(digest);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
         }

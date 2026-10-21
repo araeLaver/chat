@@ -35,9 +35,10 @@ export function MessageBubble({
   const [translatedText, setTranslatedText] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
-  // 투표 / 정산 파싱
+  // 투표 / 정산 / P2P 파싱
   let pollData: any = null;
   let billData: any = null;
+  let p2pData: any = null;
   const contentStr = message.content || '';
 
   if (contentStr.startsWith('[POLL:') && contentStr.endsWith(']')) {
@@ -47,6 +48,14 @@ export function MessageBubble({
   } else if (contentStr.startsWith('[BILL:') && contentStr.endsWith(']')) {
     try {
       billData = JSON.parse(contentStr.slice(6, -1));
+    } catch {}
+  } else if (contentStr.startsWith('[P2P_FILE:') && contentStr.endsWith(']')) {
+    try {
+      p2pData = JSON.parse(contentStr.slice(10, -1));
+    } catch {}
+  } else if (contentStr.includes('"fileId"') && contentStr.includes('beam_')) {
+    try {
+      p2pData = JSON.parse(contentStr);
     } catch {}
   }
 
@@ -207,6 +216,27 @@ export function MessageBubble({
                 }}
                 style={styles.tossBtn}>
                 <Text style={styles.tossBtnText}>🚀 토스로 1초 송금하기</Text>
+              </TouchableOpacity>
+            </View>
+          ) : p2pData ? (
+            /* P2P 대용량 파일 빔 */
+            <View style={styles.p2pCard}>
+              <View style={styles.p2pHeader}>
+                <Text style={styles.p2pBadge}>⚡ P2P Direct Beam</Text>
+                <Text style={styles.p2pSubBadge}>용량 무제한</Text>
+              </View>
+              <View style={styles.p2pBody}>
+                <Text style={styles.p2pIcon}>📁</Text>
+                <View style={styles.p2pInfo}>
+                  <Text style={styles.p2pFileName} numberOfLines={1}>{p2pData.fileName}</Text>
+                  <Text style={styles.p2pFileSize}>
+                    {p2pData.fileSize ? `${(p2pData.fileSize / (1024 * 1024)).toFixed(1)} MB` : '무제한 용량'} • 서버저장 0원
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                style={styles.p2pBtn}>
+                <Text style={styles.p2pBtnText}>⚡ 1초 직통 P2P 다운로드</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -632,6 +662,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tossBtnText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  p2pCard: {
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: '#17212B',
+    borderWidth: 1,
+    borderColor: 'rgba(36, 161, 222, 0.4)',
+    minWidth: 230,
+  },
+  p2pHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  p2pBadge: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#24A1DE',
+    letterSpacing: 0.5,
+  },
+  p2pSubBadge: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#00E5FF',
+    backgroundColor: 'rgba(0, 229, 255, 0.15)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  p2pBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  p2pIcon: {
+    fontSize: 26,
+    marginRight: 10,
+  },
+  p2pInfo: {
+    flex: 1,
+  },
+  p2pFileName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 2,
+  },
+  p2pFileSize: {
+    fontSize: 11,
+    color: '#90A4AE',
+    fontFamily: 'monospace',
+  },
+  p2pBtn: {
+    backgroundColor: '#24A1DE',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  p2pBtnText: {
     fontSize: 12,
     fontWeight: 'bold',
     color: '#FFFFFF',

@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useChatStore } from '../stores/chatStore';
 import type { ChatMessage } from '../types';
+import { webrtcTransferManager } from '../utils/webrtcFileTransfer';
 
 const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws`;
 const RECONNECT_INTERVAL = 3000;
@@ -135,6 +136,23 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
               // 시스템 메시지 (입장/퇴장 등)
               if (message.roomId) {
                 addMessage(message.roomId, message);
+              }
+              break;
+
+            case 'signal':
+              try {
+                const signalData = JSON.parse(message.content);
+                if (signalData.action === 'REQUEST_DOWNLOAD') {
+                  webrtcTransferManager.handleDownloadRequest(signalData.fileId, signalData.roomId);
+                } else if (signalData.action === 'OFFER') {
+                  webrtcTransferManager.handleOffer(signalData.fileId, signalData.offer, signalData.roomId);
+                } else if (signalData.action === 'ANSWER') {
+                  webrtcTransferManager.handleAnswer(signalData.fileId, signalData.answer);
+                } else if (signalData.action === 'ICE_CANDIDATE') {
+                  webrtcTransferManager.handleIceCandidate(signalData.fileId, signalData.candidate);
+                }
+              } catch (e) {
+                console.error('[WebRTC] Signal parsing error:', e);
               }
               break;
           }
@@ -313,6 +331,16 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
 
   // 자동 연결/해제
   useEffect(() => {
+    webrtcTransferManager.setSignalingCallback((signalData) => {
+      send({
+        type: 'signal',
+        sender: user?.username || 'anonymous',
+        content: JSON.stringify(signalData),
+        timestamp: new Date().toISOString(),
+        roomId: signalData.roomId,
+      });
+    });
+
     if (autoConnect && isAuthenticated) {
       connect();
     }
@@ -320,7 +348,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     return () => {
       disconnect();
     };
-  }, [autoConnect, isAuthenticated, connect, disconnect]);
+  }, [autoConnect, isAuthenticated, connect, disconnect, send, user?.username]);
 
   return {
     isConnected,

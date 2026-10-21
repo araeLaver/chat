@@ -87,7 +87,8 @@ public class GroupMessageEntity {
         VIDEO,
         SYSTEM,
         POLL,
-        BILL
+        BILL,
+        P2P_FILE
     }
 
     public GroupMessageEntity() {
