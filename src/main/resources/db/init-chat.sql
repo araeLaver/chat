@@ -86,6 +86,8 @@ CREATE TABLE direct_messages (
     read_at TIMESTAMP,
     is_deleted BOOLEAN NOT NULL DEFAULT false,
     deleted_at TIMESTAMP,
+    scheduled_at TIMESTAMP,
+    is_delivered BOOLEAN NOT NULL DEFAULT true,
     message_type VARCHAR(20),
     file_url VARCHAR(500),
     file_name VARCHAR(200),
@@ -149,6 +151,8 @@ CREATE TABLE group_messages (
     read_count INTEGER NOT NULL DEFAULT 0,
     is_deleted BOOLEAN NOT NULL DEFAULT false,
     deleted_at TIMESTAMP,
+    scheduled_at TIMESTAMP,
+    is_delivered BOOLEAN NOT NULL DEFAULT true,
     CONSTRAINT chk_gm_message_type CHECK (message_type IN ('TEXT', 'IMAGE', 'FILE', 'VOICE', 'VIDEO', 'SYSTEM', 'POLL', 'BILL', 'P2P_FILE'))
 );
 
@@ -171,6 +175,8 @@ CREATE TABLE file_metadata (
     expires_at TIMESTAMP,
     is_deleted BOOLEAN NOT NULL DEFAULT false,
     deleted_at TIMESTAMP,
+    scheduled_at TIMESTAMP,
+    is_delivered BOOLEAN NOT NULL DEFAULT true,
     uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_file_category CHECK (category IN ('IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'))
 );

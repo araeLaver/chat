@@ -8,7 +8,10 @@ import { ChatRoomHeader } from './ChatRoomHeader';
 import { CatchUpModal } from './CatchUpModal';
 import { ChatImportModal } from './ChatImportModal';
 import { AiDigestModal } from './AiDigestModal';
+import { CallModal } from './CallModal';
 import { useChat } from '../../hooks/useChat';
+import { useAuthStore } from '../../stores/authStore';
+import { webrtcCallManager } from '../../utils/webrtcCallManager';
 
 export function ChatWindow() {
   const {
@@ -35,6 +38,17 @@ export function ChatWindow() {
   const [isCatchUpOpen, setIsCatchUpOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAiDigestOpen, setIsAiDigestOpen] = useState(false);
+
+  const currentUser = useAuthStore((s) => s.user);
+
+  const handleStartCall = (callType: 'VOICE' | 'VIDEO') => {
+    if (!roomId) return;
+    webrtcCallManager.startCall(
+      callType,
+      roomId,
+      currentUser?.username || '나'
+    );
+  };
 
   // 선택된 방이 없는 경우
   if (!roomId) {
@@ -78,6 +92,8 @@ export function ChatWindow() {
         onCatchUpClick={currentRoom ? () => setIsCatchUpOpen(true) : undefined}
         onImportChatClick={currentRoom ? () => setIsImportOpen(true) : undefined}
         onAiDigestClick={currentRoom ? () => setIsAiDigestOpen(true) : undefined}
+        onVoiceCallClick={() => handleStartCall('VOICE')}
+        onVideoCallClick={() => handleStartCall('VIDEO')}
       />
 
       {/* 메시지 목록 */}
@@ -134,6 +150,9 @@ export function ChatWindow() {
         isOpen={isAiDigestOpen}
         onClose={() => setIsAiDigestOpen(false)}
       />
+
+      {/* WebRTC 보이스/페이스 라이브 실시간 통화 모달 */}
+      <CallModal />
     </Box>
   );
 }

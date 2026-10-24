@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Room Service
@@ -257,7 +258,8 @@ public class RoomService {
     @CacheEvict(value = "messages", key = "#roomId")
     public GroupMessageEntity sendMessage(Long roomId, Long senderId, String content,
                                           GroupMessageEntity.MessageType messageType,
-                                          Boolean isViewOnce, Boolean isSilent) {
+                                          Boolean isViewOnce, Boolean isSilent,
+                                          LocalDateTime scheduledAt) {
         RoomEntity room = roomRepository.findByIdAndIsActiveTrue(roomId)
             .orElseThrow(() -> RoomException.notFound(roomId));
 
@@ -293,6 +295,9 @@ public class RoomService {
             ? MessageSecurityType.SECRET
             : MessageSecurityType.NORMAL;
 
+        boolean isScheduled = (scheduledAt != null && scheduledAt.isAfter(LocalDateTime.now()));
+        boolean isDelivered = !isScheduled;
+
         GroupMessageEntity message = GroupMessageEntity.builder()
             .roomId(roomId)
             .senderId(senderId)
@@ -304,28 +309,40 @@ public class RoomService {
             .securityType(securityType)
             .isViewOnce(isViewOnce != null ? isViewOnce : false)
             .isSilent(isSilent != null ? isSilent : false)
+            .scheduledAt(scheduledAt)
+            .isDelivered(isDelivered)
             .build();
 
         message = groupMessageRepository.save(message);
 
-        // 미리보기는 원본 저장 (UI 표시용)
-        String preview = (isViewOnce != null && isViewOnce)
-            ? "🔒 1회 열람 메시지"
-            : (content != null && content.length() > 50 ? content.substring(0, 50) + "..." : content);
-        room.setLastMessage(preview);
-        room.setLastMessageTime(message.getTimestamp());
-        room.setLastMessageSenderId(senderId);
-        roomRepository.save(room);
+        // 미래 예약 발송이 아닌 경우에만 방 최신 메시지 갱신
+        if (!isScheduled) {
+            String preview = (isViewOnce != null && isViewOnce)
+                ? "🔒 1회 열람 메시지"
+                : (content != null && content.length() > 50 ? content.substring(0, 50) + "..." : content);
+            room.setLastMessage(preview);
+            room.setLastMessageTime(message.getTimestamp());
+            room.setLastMessageSenderId(senderId);
+            roomRepository.save(room);
 
-        List<RoomMemberEntity> members = roomMemberRepository.findByRoomIdAndIsActiveTrue(roomId);
-        for (RoomMemberEntity member : members) {
-            if (!member.getUserId().equals(senderId)) {
-                member.incrementUnreadCount();
+            List<RoomMemberEntity> members = roomMemberRepository.findByRoomIdAndIsActiveTrue(roomId);
+            for (RoomMemberEntity member : members) {
+                if (!member.getUserId().equals(senderId)) {
+                    member.incrementUnreadCount();
+                }
             }
+            roomMemberRepository.saveAll(members);
         }
-        roomMemberRepository.saveAll(members);
 
         return message;
+    }
+
+    @Transactional
+    @CacheEvict(value = "messages", key = "#roomId")
+    public GroupMessageEntity sendMessage(Long roomId, Long senderId, String content,
+                                          GroupMessageEntity.MessageType messageType,
+                                          Boolean isViewOnce, Boolean isSilent) {
+        return sendMessage(roomId, senderId, content, messageType, isViewOnce, isSilent, null);
     }
 
     /**
@@ -456,10 +473,15 @@ public class RoomService {
         List<GroupMessageEntity> messages = groupMessageRepository
             .findTop100ByRoomIdAndIsDeletedFalseOrderByTimestampDesc(roomId);
 
-        // 메시지 복호화
-        decryptGroupMessages(messages, roomId);
+        // 미래 예약 발송 미완료 메시지는 일반 대화목록에서 제외
+        List<GroupMessageEntity> deliveredMessages = messages.stream()
+            .filter(m -> m.getIsDelivered() == null || m.getIsDelivered())
+            .collect(Collectors.toList());
 
-        return messages;
+        // 메시지 복호화
+        decryptGroupMessages(deliveredMessages, roomId);
+
+        return deliveredMessages;
     }
 
     private void decryptGroupMessages(List<GroupMessageEntity> messages, Long roomId) {

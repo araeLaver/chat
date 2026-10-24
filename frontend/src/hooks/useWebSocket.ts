@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useChatStore } from '../stores/chatStore';
 import type { ChatMessage } from '../types';
 import { webrtcTransferManager } from '../utils/webrtcFileTransfer';
+import { webrtcCallManager } from '../utils/webrtcCallManager';
 
 const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws`;
 const RECONNECT_INTERVAL = 3000;
@@ -142,6 +143,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
             case 'signal':
               try {
                 const signalData = JSON.parse(message.content);
+                // P2P File Drop signals
                 if (signalData.action === 'REQUEST_DOWNLOAD') {
                   webrtcTransferManager.handleDownloadRequest(signalData.fileId, signalData.roomId);
                 } else if (signalData.action === 'OFFER') {
@@ -150,6 +152,16 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
                   webrtcTransferManager.handleAnswer(signalData.fileId, signalData.answer);
                 } else if (signalData.action === 'ICE_CANDIDATE') {
                   webrtcTransferManager.handleIceCandidate(signalData.fileId, signalData.candidate);
+                }
+                // WebRTC Voice & Video Call signals
+                else if (signalData.action === 'CALL_OFFER') {
+                  webrtcCallManager.handleCallOffer(signalData);
+                } else if (signalData.action === 'CALL_ANSWER') {
+                  webrtcCallManager.handleCallAnswer(signalData);
+                } else if (signalData.action === 'CALL_ICE') {
+                  webrtcCallManager.handleIceCandidate(signalData);
+                } else if (signalData.action === 'CALL_REJECT' || signalData.action === 'CALL_END') {
+                  webrtcCallManager.endCall();
                 }
               } catch (e) {
                 console.error('[WebRTC] Signal parsing error:', e);
@@ -332,6 +344,16 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   // 자동 연결/해제
   useEffect(() => {
     webrtcTransferManager.setSignalingCallback((signalData) => {
+      send({
+        type: 'signal',
+        sender: user?.username || 'anonymous',
+        content: JSON.stringify(signalData),
+        timestamp: new Date().toISOString(),
+        roomId: signalData.roomId,
+      });
+    });
+
+    webrtcCallManager.setSignalingCallback((signalData) => {
       send({
         type: 'signal',
         sender: user?.username || 'anonymous',

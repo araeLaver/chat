@@ -71,6 +71,9 @@ public class GroupMessageEntity {
     @Column(name = "scheduled_at")
     private LocalDateTime scheduledAt;
 
+    @Column(name = "is_delivered")
+    private Boolean isDelivered = true;
+
     // External imported sender display name (e.g. KakaoTalk migration)
     @Column(name = "sender_name", length = 100)
     private String senderName;
@@ -275,6 +278,14 @@ public class GroupMessageEntity {
         this.scheduledAt = scheduledAt;
     }
 
+    public Boolean getIsDelivered() {
+        return isDelivered != null ? isDelivered : true;
+    }
+
+    public void setIsDelivered(Boolean isDelivered) {
+        this.isDelivered = isDelivered;
+    }
+
     public String getSenderName() {
         return senderName;
     }
@@ -316,6 +327,7 @@ public class GroupMessageEntity {
         private LocalDateTime scheduledAt;
         private String senderName;
         private Boolean isViewOnce = false;
+        private Boolean isDelivered = true;
 
         public Builder id(Long id) {
             this.id = id;
@@ -412,6 +424,11 @@ public class GroupMessageEntity {
             return this;
         }
 
+        public Builder isDelivered(Boolean isDelivered) {
+            this.isDelivered = isDelivered;
+            return this;
+        }
+
         public GroupMessageEntity build() {
             GroupMessageEntity entity = new GroupMessageEntity();
             entity.id = this.id;
@@ -431,6 +448,7 @@ public class GroupMessageEntity {
             entity.sourceLanguage = this.sourceLanguage;
             entity.isSilent = this.isSilent != null ? this.isSilent : false;
             entity.scheduledAt = this.scheduledAt;
+            entity.isDelivered = this.isDelivered != null ? this.isDelivered : true;
             entity.senderName = this.senderName;
             entity.isViewOnce = this.isViewOnce != null ? this.isViewOnce : false;
             return entity;

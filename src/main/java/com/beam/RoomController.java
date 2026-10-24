@@ -200,7 +200,7 @@ public class RoomController {
         }
     }
 
-    @Operation(summary = "메시지 전송", description = "채팅방에 메시지를 전송합니다")
+    @Operation(summary = "메시지 전송", description = "채팅방에 메시지를 전송합니다 (즉시 전송, 무소음, 1회 열람, 예약 발송 지원)")
     @PostMapping("/{roomId}/messages")
     public ResponseEntity<?> sendMessage(
             @RequestHeader("Authorization") String token,
@@ -210,8 +210,29 @@ public class RoomController {
 
         GroupMessageEntity.MessageType messageType = GroupMessageEntity.MessageType.valueOf(request.getMessageType());
 
+        LocalDateTime scheduledTime = null;
+        if (request.getScheduledAt() != null && !request.getScheduledAt().isBlank()) {
+            try {
+                if (request.getScheduledAt().endsWith("Z")) {
+                    scheduledTime = java.time.Instant.parse(request.getScheduledAt())
+                        .atZone(java.time.ZoneOffset.UTC).toLocalDateTime();
+                } else {
+                    scheduledTime = LocalDateTime.parse(request.getScheduledAt());
+                }
+            } catch (Exception e1) {
+                try {
+                    scheduledTime = java.time.Instant.parse(request.getScheduledAt())
+                        .atZone(java.time.ZoneOffset.UTC).toLocalDateTime();
+                } catch (Exception e2) {
+                    // Fallback to null
+                }
+            }
+        }
+
         GroupMessageEntity message = roomService.sendMessage(roomId, userId, request.getContent(), messageType,
-                request.getIsViewOnce(), request.getIsSilent());
+                request.getIsViewOnce(), request.getIsSilent(), scheduledTime);
+
+        boolean isPending = (message.getIsDelivered() != null && !message.getIsDelivered());
 
         return ResponseEntity.ok(ResponseHelper.builder()
             .put("messageId", message.getId())
@@ -219,7 +240,60 @@ public class RoomController {
             .put("timestamp", message.getTimestamp().toString())
             .put("isViewOnce", message.getIsViewOnce())
             .put("isSilent", message.getIsSilent())
+            .put("scheduledAt", message.getScheduledAt() != null ? message.getScheduledAt().toString() : null)
+            .put("isDelivered", message.getIsDelivered())
+            .put("status", isPending ? "SCHEDULED" : "SENT")
             .build());
+    }
+
+    @Operation(summary = "예약 메시지 목록 조회", description = "내가 해당 방에 예약해둔 미발송 메시지 목록을 조회합니다")
+    @GetMapping("/{roomId}/scheduled-messages")
+    public ResponseEntity<?> getScheduledMessages(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            List<GroupMessageEntity> list = groupMessageRepository
+                .findPendingScheduledMessagesByRoomAndSender(roomId, userId);
+
+            List<Map<String, Object>> result = list.stream().map(m -> {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", m.getId());
+                map.put("content", m.getContent());
+                map.put("messageType", m.getMessageType().name());
+                map.put("scheduledAt", m.getScheduledAt() != null ? m.getScheduledAt().toString() : null);
+                map.put("isSilent", m.getIsSilent());
+                map.put("isDelivered", m.getIsDelivered());
+                return map;
+            }).collect(Collectors.toList());
+
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
+    }
+
+    @Operation(summary = "예약 메시지 취소/삭제", description = "발송 전 예약된 메시지를 취소합니다")
+    @DeleteMapping("/{roomId}/scheduled-messages/{messageId}")
+    public ResponseEntity<?> cancelScheduledMessage(
+            @RequestHeader("Authorization") String token,
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "메시지 ID") @PathVariable Long messageId) {
+        try {
+            Long userId = AuthUtil.extractUserId(token, jwtUtil);
+            Optional<GroupMessageEntity> opt = groupMessageRepository.findById(messageId);
+            if (opt.isPresent()) {
+                GroupMessageEntity m = opt.get();
+                if (m.getRoomId().equals(roomId) && m.getSenderId().equals(userId) && Boolean.FALSE.equals(m.getIsDelivered())) {
+                    m.setIsDeleted(true);
+                    groupMessageRepository.save(m);
+                    return ResponseEntity.ok(Map.of("success", true, "messageId", messageId, "status", "CANCELLED"));
+                }
+            }
+            return ResponseEntity.badRequest().body(Map.of("error", "예약 메시지를 찾을 수 없거나 이미 발송되었습니다"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ResponseHelper.errorFromException(e));
+        }
     }
 
     @Operation(summary = "메시지 조회", description = "채팅방의 최근 메시지 100개를 조회합니다")

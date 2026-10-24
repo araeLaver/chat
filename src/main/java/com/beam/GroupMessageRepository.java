@@ -14,6 +14,15 @@ public interface GroupMessageRepository extends JpaRepository<GroupMessageEntity
 
     List<GroupMessageEntity> findByRoomIdAndIsDeletedFalseOrderByTimestampAsc(Long roomId);
 
+    @Query("SELECT gm FROM GroupMessageEntity gm WHERE gm.roomId = :roomId AND gm.isDeleted = false AND (gm.isDelivered = true OR gm.isDelivered IS NULL) ORDER BY gm.timestamp ASC")
+    List<GroupMessageEntity> findDeliveredMessagesByRoomId(@Param("roomId") Long roomId);
+
+    @Query("SELECT gm FROM GroupMessageEntity gm WHERE gm.isDelivered = false AND gm.scheduledAt <= :now AND gm.isDeleted = false")
+    List<GroupMessageEntity> findPendingScheduledMessages(@Param("now") LocalDateTime now);
+
+    @Query("SELECT gm FROM GroupMessageEntity gm WHERE gm.roomId = :roomId AND gm.senderId = :senderId AND gm.isDelivered = false AND gm.isDeleted = false ORDER BY gm.scheduledAt ASC")
+    List<GroupMessageEntity> findPendingScheduledMessagesByRoomAndSender(@Param("roomId") Long roomId, @Param("senderId") Long senderId);
+
     List<GroupMessageEntity> findTop100ByRoomIdAndIsDeletedFalseOrderByTimestampDesc(Long roomId);
 
     @Query("SELECT gm FROM GroupMessageEntity gm WHERE " +

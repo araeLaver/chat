@@ -62,6 +62,7 @@ public class ChatMessage {
     // Stealth & Ephemeral fields
     private Boolean isSilent = false;
     private Boolean isViewOnce = false;
+    private Long id;
 
     // Reply/Quote fields
     @Positive(message = "인용 메시지 ID는 양수여야 합니다")
@@ -264,5 +265,13 @@ public class ChatMessage {
 
     public void setIsViewOnce(Boolean isViewOnce) {
         this.isViewOnce = isViewOnce;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 }

@@ -20,7 +20,17 @@ public class SendMessageRequest {
 
     private Boolean isSilent = false;
 
+    private String scheduledAt;
+
     public SendMessageRequest() {
+    }
+
+    public String getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public void setScheduledAt(String scheduledAt) {
+        this.scheduledAt = scheduledAt;
     }
 
     public Boolean getIsViewOnce() {

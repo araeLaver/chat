@@ -9,6 +9,8 @@ import {
   Info,
   Circle,
   Bolt,
+  Call,
+  Videocam,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -65,6 +67,8 @@ interface ChatRoomHeaderProps {
   onCatchUpClick?: () => void;
   onImportChatClick?: () => void;
   onAiDigestClick?: () => void;
+  onVoiceCallClick?: () => void;
+  onVideoCallClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -77,6 +81,8 @@ export function ChatRoomHeader({
   onCatchUpClick,
   onImportChatClick,
   onAiDigestClick,
+  onVoiceCallClick,
+  onVideoCallClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -205,6 +211,28 @@ export function ChatRoomHeader({
         >
           3초 캐치업
         </Button>
+      )}
+
+      {/* 실시간 음성/영상 통화 버튼 */}
+      {onVoiceCallClick && (
+        <IconButton
+          size="small"
+          onClick={onVoiceCallClick}
+          title="보이스 라이브 (음성통화)"
+          sx={{ color: '#24A1DE', bgcolor: 'rgba(36, 161, 222, 0.1)', '&:hover': { bgcolor: 'rgba(36, 161, 222, 0.25)' } }}
+        >
+          <Call fontSize="small" />
+        </IconButton>
+      )}
+      {onVideoCallClick && (
+        <IconButton
+          size="small"
+          onClick={onVideoCallClick}
+          title="페이스 라이브 (영상통화)"
+          sx={{ color: '#00C49F', bgcolor: 'rgba(0, 196, 159, 0.1)', '&:hover': { bgcolor: 'rgba(0, 196, 159, 0.25)' } }}
+        >
+          <Videocam fontSize="small" />
+        </IconButton>
       )}
 
       <IconButton size="small" onClick={onInfoClick}>
