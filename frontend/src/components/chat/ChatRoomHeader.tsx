@@ -11,6 +11,7 @@ import {
   Bolt,
   Call,
   Videocam,
+  QrCode2,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -69,6 +70,7 @@ interface ChatRoomHeaderProps {
   onAiDigestClick?: () => void;
   onVoiceCallClick?: () => void;
   onVideoCallClick?: () => void;
+  onInviteClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -83,6 +85,7 @@ export function ChatRoomHeader({
   onAiDigestClick,
   onVoiceCallClick,
   onVideoCallClick,
+  onInviteClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -232,6 +235,18 @@ export function ChatRoomHeader({
           sx={{ color: '#00C49F', bgcolor: 'rgba(0, 196, 159, 0.1)', '&:hover': { bgcolor: 'rgba(0, 196, 159, 0.25)' } }}
         >
           <Videocam fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 1초 초대 QR / 딥링크 버튼 */}
+      {onInviteClick && (
+        <IconButton
+          size="small"
+          onClick={onInviteClick}
+          title="1초 초대 QR & 링크"
+          sx={{ color: '#FEE500', bgcolor: 'rgba(254, 229, 0, 0.1)', '&:hover': { bgcolor: 'rgba(254, 229, 0, 0.25)' } }}
+        >
+          <QrCode2 fontSize="small" />
         </IconButton>
       )}
 

@@ -55,13 +55,17 @@ class WebRTCCallManager {
   public subscribe(listener: (session: CallSession) => void) {
     this.stateListeners.add(listener);
     listener({ ...this.currentSession });
-    return () => this.stateListeners.delete(listener);
+    return () => {
+      this.stateListeners.delete(listener);
+    };
   }
 
   public subscribeStreams(listener: (local: MediaStream | null, remote: MediaStream | null) => void) {
     this.streamListeners.add(listener);
     listener(this.localStream, this.remoteStream);
-    return () => this.streamListeners.delete(listener);
+    return () => {
+      this.streamListeners.delete(listener);
+    };
   }
 
   private notify() {

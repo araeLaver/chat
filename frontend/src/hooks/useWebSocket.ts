@@ -4,6 +4,7 @@ import { useChatStore } from '../stores/chatStore';
 import type { ChatMessage } from '../types';
 import { webrtcTransferManager } from '../utils/webrtcFileTransfer';
 import { webrtcCallManager } from '../utils/webrtcCallManager';
+import { offlineQueueManager } from '../utils/offlineQueueManager';
 
 const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws`;
 const RECONNECT_INTERVAL = 3000;
@@ -39,13 +40,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const { token, isAuthenticated, user } = useAuthStore();
   const { setConnected, setConnectionError, addMessage, setTyping } = useChatStore();
 
-  // 메시지 전송
+  // 메시지 전송 (Zero-Drop 오프라인 영구 큐 지원)
   const send = useCallback((message: ChatMessage) => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
+    if (wsRef.current?.readyState === WebSocket.OPEN && offlineQueueManager.isOnline()) {
       wsRef.current.send(JSON.stringify(message));
     } else {
-      // 연결되지 않은 경우 큐에 저장
-      messageQueue.current.push(message);
+      offlineQueueManager.enqueue(message);
     }
   }, []);
 
@@ -96,6 +96,11 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
         setConnected(true);
         reconnectAttempts.current = 0;
         flushMessageQueue();
+        offlineQueueManager.drain((msg) => {
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify(msg));
+          }
+        });
         startPing();
         onConnect?.();
       };

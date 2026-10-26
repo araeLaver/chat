@@ -484,9 +484,15 @@ export function MessageItem({
               {timeStr}
             </Typography>
 
-            {/* 읽음 표시 - 체크 아이콘 */}
+            {/* 읽음 표시 - 체크 아이콘 및 오프라인 대기 시계 */}
             {isOwnMessage && (
-              message.isRead ? (
+              message.isPending ? (
+                <Tooltip title="네트워크 연결 복구 시 자동 발송 대기 중">
+                  <Typography variant="caption" sx={{ fontSize: 11, color: '#f59e0b', display: 'flex', alignItems: 'center' }}>
+                    🕒
+                  </Typography>
+                </Tooltip>
+              ) : message.isRead ? (
                 <Tooltip title="읽음">
                   <DoneAll sx={{ fontSize: 14, color: 'primary.main' }} />
                 </Tooltip>

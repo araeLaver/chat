@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import { Chat as ChatIcon } from '@mui/icons-material';
 import { useRoomStore } from '../../stores/roomStore';
@@ -9,9 +9,11 @@ import { CatchUpModal } from './CatchUpModal';
 import { ChatImportModal } from './ChatImportModal';
 import { AiDigestModal } from './AiDigestModal';
 import { CallModal } from './CallModal';
+import { RoomInviteModal } from './RoomInviteModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
+import { offlineQueueManager } from '../../utils/offlineQueueManager';
 
 export function ChatWindow() {
   const {
@@ -38,6 +40,17 @@ export function ChatWindow() {
   const [isCatchUpOpen, setIsCatchUpOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAiDigestOpen, setIsAiDigestOpen] = useState(false);
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
+
+  const [isOnline, setIsOnline] = useState(offlineQueueManager.isOnline());
+  const [pendingCount, setPendingCount] = useState(offlineQueueManager.getPendingCount());
+
+  useEffect(() => {
+    return offlineQueueManager.subscribe((online, count) => {
+      setIsOnline(online);
+      setPendingCount(count);
+    });
+  }, []);
 
   const currentUser = useAuthStore((s) => s.user);
 
@@ -94,7 +107,36 @@ export function ChatWindow() {
         onAiDigestClick={currentRoom ? () => setIsAiDigestOpen(true) : undefined}
         onVoiceCallClick={() => handleStartCall('VOICE')}
         onVideoCallClick={() => handleStartCall('VIDEO')}
+        onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
       />
+
+      {/* Zero-Drop 오프라인 상태 및 자동 발송 대기 배너 */}
+      {(!isOnline || pendingCount > 0) && (
+        <Box
+          sx={{
+            py: 0.8,
+            px: 2,
+            bgcolor: !isOnline ? '#ef4444' : '#f59e0b',
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1.5,
+            fontSize: '0.78rem',
+            fontWeight: 'bold',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+            zIndex: 10,
+          }}
+        >
+          <span>{!isOnline ? '📡 오프라인 상태' : '⚡ 오프라인 큐 동기화 중'}</span>
+          <span>•</span>
+          <span>
+            {!isOnline
+              ? `작성하신 메시지는 네트워크 복구 즉시 자동 발송됩니다 (대기: ${pendingCount}건)`
+              : `대기 중인 ${pendingCount}건의 메시지를 서버로 자동 전송 중입니다...`}
+          </span>
+        </Box>
+      )}
 
       {/* 메시지 목록 */}
       <Box sx={{ flex: 1, overflow: 'hidden' }}>
@@ -153,6 +195,16 @@ export function ChatWindow() {
 
       {/* WebRTC 보이스/페이스 라이브 실시간 통화 모달 */}
       <CallModal />
+
+      {/* 1초 방 초대 QR 코드 및 딥링크 모달 */}
+      {currentRoom && (
+        <RoomInviteModal
+          isOpen={isInviteOpen}
+          onClose={() => setIsInviteOpen(false)}
+          roomId={currentRoom.id}
+          roomName={currentRoom.name}
+        />
+      )}
     </Box>
   );
 }

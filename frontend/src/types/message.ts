@@ -76,6 +76,10 @@ export interface ChatMessage {
   // 1회 열람 안심 폭파 및 삭제 상태
   isViewOnce?: boolean;
   isDeleted?: boolean;
+
+  // 오프라인 큐 및 낙관적 UI 상태
+  isPending?: boolean;
+  tempId?: string;
 }
 
 export interface MessageReaction {
