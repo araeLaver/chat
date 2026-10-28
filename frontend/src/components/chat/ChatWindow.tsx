@@ -10,6 +10,7 @@ import { ChatImportModal } from './ChatImportModal';
 import { AiDigestModal } from './AiDigestModal';
 import { CallModal } from './CallModal';
 import { RoomInviteModal } from './RoomInviteModal';
+import { GlobalSearchModal } from './GlobalSearchModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -41,6 +42,7 @@ export function ChatWindow() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAiDigestOpen, setIsAiDigestOpen] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const [isOnline, setIsOnline] = useState(offlineQueueManager.isOnline());
   const [pendingCount, setPendingCount] = useState(offlineQueueManager.getPendingCount());
@@ -108,6 +110,7 @@ export function ChatWindow() {
         onVoiceCallClick={() => handleStartCall('VOICE')}
         onVideoCallClick={() => handleStartCall('VIDEO')}
         onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
+        onSearchClick={() => setIsSearchOpen(true)}
       />
 
       {/* Zero-Drop 오프라인 상태 및 자동 발송 대기 배너 */}
@@ -205,6 +208,12 @@ export function ChatWindow() {
           roomName={currentRoom.name}
         />
       )}
+
+      {/* 옴니 통합 검색 모달 (Cmd+K) */}
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+      />
     </Box>
   );
 }

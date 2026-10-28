@@ -31,6 +31,7 @@ import { ViewOnceBubble } from './ViewOnceBubble';
 import { PollCard, type PollData } from './PollCard';
 import { SplitBillCard, type SplitBillData } from './SplitBillCard';
 import { P2PFileCard } from './P2PFileCard';
+import { VoiceBubble } from './VoiceBubble';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -397,9 +398,14 @@ export function MessageItem({
             <ContextPills content={displayContent} />
           )}
 
-          {/* 무료 음성(STT) 자막 변환 (텔레그램 유료 기능을 무료 기본 제공) */}
-          {((message.type as string) === 'voice' || message.mimeType?.startsWith('audio/') || Boolean(message.fileName?.match(/\.(m4a|mp3|ogg|wav)$/i))) && (
+          {/* 무료 음성(STT) 자막 변환 및 전용 웨이브폼 재생기 */}
+          {((message.type as string) === 'voice' || message.mimeType?.startsWith('audio/') || Boolean(message.fileName?.match(/\.(m4a|mp3|ogg|wav|webm)$/i))) && (
             <Box sx={{ mt: 1 }}>
+              {(message.fileUrl || message.content.startsWith('data:audio/')) && (
+                <Box sx={{ mb: 1 }}>
+                  <VoiceBubble audioUrl={message.fileUrl || message.content} isMine={isOwnMessage} />
+                </Box>
+              )}
               <Chip
                 icon={<RecordVoiceOver fontSize="small" />}
                 label={showVoiceTranscription ? '자막 숨기기' : '📝 실시간 자막 (무료 STT)'}

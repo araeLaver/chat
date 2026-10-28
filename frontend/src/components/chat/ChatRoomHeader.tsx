@@ -12,6 +12,7 @@ import {
   Call,
   Videocam,
   QrCode2,
+  Search,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -71,6 +72,7 @@ interface ChatRoomHeaderProps {
   onVoiceCallClick?: () => void;
   onVideoCallClick?: () => void;
   onInviteClick?: () => void;
+  onSearchClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -86,6 +88,7 @@ export function ChatRoomHeader({
   onVoiceCallClick,
   onVideoCallClick,
   onInviteClick,
+  onSearchClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -247,6 +250,18 @@ export function ChatRoomHeader({
           sx={{ color: '#FEE500', bgcolor: 'rgba(254, 229, 0, 0.1)', '&:hover': { bgcolor: 'rgba(254, 229, 0, 0.25)' } }}
         >
           <QrCode2 fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 옴니 통합 검색 (Cmd+K) 버튼 */}
+      {onSearchClick && (
+        <IconButton
+          size="small"
+          onClick={onSearchClick}
+          title="통합 메시지 검색 (Cmd+K)"
+          sx={{ color: '#E0E0E0', bgcolor: 'rgba(255, 255, 255, 0.08)', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.2)' } }}
+        >
+          <Search fontSize="small" />
         </IconButton>
       )}
 

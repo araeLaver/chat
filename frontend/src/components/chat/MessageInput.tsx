@@ -30,8 +30,10 @@ import {
   Poll,
   ReceiptLong,
   FlashOn,
+  Mic,
 } from '@mui/icons-material';
 import { CreateActionModal } from './CreateActionModal';
+import { VoiceRecorder } from './VoiceRecorder';
 import { webrtcTransferManager } from '../../utils/webrtcFileTransfer';
 
 interface MessageInputProps {
@@ -81,6 +83,24 @@ export function MessageInput({
   const [actionModalOpen, setActionModalOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+
+  const handleVoiceSend = (file: File) => {
+    setIsRecordingVoice(false);
+    if (onSendFile) {
+      onSendFile(file);
+    } else {
+      // Fallback to data URL
+      const reader = new FileReader();
+      reader.onload = () => {
+        onSendMessage(reader.result as string, {
+          isSilent: isSilentMode,
+          isViewOnce: isViewOnceMode,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -225,88 +245,107 @@ export function MessageInput({
       </Box>
 
       {/* 입력 영역 */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.5 }}>
-        {/* 첨부 버튼 */}
-        <Tooltip title="파일/투표/정산 첨부">
-          <IconButton
-            onClick={(e) => setAttachMenuAnchor(e.currentTarget)}
-            disabled={disabled}
-            size="small"
-          >
-            <AttachFile />
-          </IconButton>
-        </Tooltip>
-
-        {/* 1회 열람 토글 버튼 */}
-        <Tooltip title="1회 열람 안심 모드 (열람 후 5초 뒤 자동 폭파)">
-          <IconButton
-            onClick={() => setIsViewOnceMode(!isViewOnceMode)}
-            disabled={disabled}
-            size="small"
-            color={isViewOnceMode ? 'secondary' : 'default'}
-          >
-            <Visibility />
-          </IconButton>
-        </Tooltip>
-
-        {/* TTL 버튼 */}
-        <Tooltip title="자동 삭제 설정">
-          <IconButton
-            onClick={(e) => setTtlMenuAnchor(e.currentTarget)}
-            disabled={disabled}
-            size="small"
-            color={ttlSeconds > 0 ? 'warning' : 'default'}
-          >
-            <Timer />
-          </IconButton>
-        </Tooltip>
-
-        {/* 입력 필드 */}
-        <TextField
-          fullWidth
-          multiline
-          maxRows={4}
-          placeholder={isSilentMode ? '🔇 무소음으로 메시지 입력...' : '메시지를 입력하세요...'}
-          value={message}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
-          size="small"
-          sx={{
-            '& .MuiOutlinedInput-root': {
-              borderRadius: 3,
-            },
-          }}
+      {isRecordingVoice ? (
+        <VoiceRecorder
+          onSendVoice={handleVoiceSend}
+          onCancel={() => setIsRecordingVoice(false)}
         />
+      ) : (
+        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.5 }}>
+          {/* 첨부 버튼 */}
+          <Tooltip title="파일/투표/정산 첨부">
+            <IconButton
+              onClick={(e) => setAttachMenuAnchor(e.currentTarget)}
+              disabled={disabled}
+              size="small"
+            >
+              <AttachFile />
+            </IconButton>
+          </Tooltip>
 
-        {/* 전송 버튼 그룹 (텔레그램 스타일 전송 옵션) */}
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tooltip title="전송 (길게 누르거나 ▼로 무소음/예약)">
-            <span>
+          {/* 1회 열람 토글 버튼 */}
+          <Tooltip title="1회 열람 안심 모드 (열람 후 5초 뒤 자동 폭파)">
+            <IconButton
+              onClick={() => setIsViewOnceMode(!isViewOnceMode)}
+              disabled={disabled}
+              size="small"
+              color={isViewOnceMode ? 'secondary' : 'default'}
+            >
+              <Visibility />
+            </IconButton>
+          </Tooltip>
+
+          {/* TTL 버튼 */}
+          <Tooltip title="자동 삭제 설정">
+            <IconButton
+              onClick={(e) => setTtlMenuAnchor(e.currentTarget)}
+              disabled={disabled}
+              size="small"
+              color={ttlSeconds > 0 ? 'warning' : 'default'}
+            >
+              <Timer />
+            </IconButton>
+          </Tooltip>
+
+          {/* 입력 필드 */}
+          <TextField
+            fullWidth
+            multiline
+            maxRows={4}
+            placeholder={isSilentMode ? '🔇 무소음으로 메시지 입력...' : '메시지를 입력하세요...'}
+            value={message}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+            size="small"
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 3,
+              },
+            }}
+          />
+
+          {/* 전송 버튼 그룹 or 음성 녹음 시작 버튼 */}
+          {message.trim() ? (
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Tooltip title="전송 (길게 누르거나 ▼로 무소음/예약)">
+                <span>
+                  <IconButton
+                    color="primary"
+                    onClick={() => handleSend()}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setSendMenuAnchor(e.currentTarget);
+                    }}
+                    disabled={disabled}
+                  >
+                    <Send />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <IconButton
+                size="small"
+                color="primary"
+                onClick={(e) => setSendMenuAnchor(e.currentTarget)}
+                disabled={disabled}
+                sx={{ p: 0.2, ml: -0.5 }}
+              >
+                <ArrowDropDown fontSize="small" />
+              </IconButton>
+            </Box>
+          ) : (
+            <Tooltip title="음성 메시지 녹음 (원터치)">
               <IconButton
                 color="primary"
-                onClick={() => handleSend()}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setSendMenuAnchor(e.currentTarget);
-                }}
-                disabled={disabled || !message.trim()}
+                onClick={() => setIsRecordingVoice(true)}
+                disabled={disabled}
               >
-                <Send />
+                <Mic />
               </IconButton>
-            </span>
-          </Tooltip>
-          <IconButton
-            size="small"
-            color="primary"
-            onClick={(e) => setSendMenuAnchor(e.currentTarget)}
-            disabled={disabled || !message.trim()}
-            sx={{ p: 0.2, ml: -0.5 }}
-          >
-            <ArrowDropDown fontSize="small" />
-          </IconButton>
+            </Tooltip>
+          )}
         </Box>
-      </Box>
+      )}
 
       {/* 첨부 메뉴 */}
       <Menu
