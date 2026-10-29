@@ -32,6 +32,7 @@ import { PollCard, type PollData } from './PollCard';
 import { SplitBillCard, type SplitBillData } from './SplitBillCard';
 import { P2PFileCard } from './P2PFileCard';
 import { VoiceBubble } from './VoiceBubble';
+import { MarkdownContent } from './MarkdownContent';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -348,9 +349,9 @@ export function MessageItem({
           ) : (
             displayContent && (
               <>
-                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                  {showTranslation && hasTranslation ? message.translatedContent : displayContent}
-                </Typography>
+                <MarkdownContent
+                  content={showTranslation && hasTranslation ? (message.translatedContent || '') : displayContent}
+                />
                 {/* 실시간 무료 인라인 번역 */}
                 {displayContent.length > 3 && (
                   <Box sx={{ mt: 0.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>

@@ -11,6 +11,7 @@ import { AiDigestModal } from './AiDigestModal';
 import { CallModal } from './CallModal';
 import { RoomInviteModal } from './RoomInviteModal';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { PinnedDashboard } from './PinnedDashboard';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -111,6 +112,12 @@ export function ChatWindow() {
         onVideoCallClick={() => handleStartCall('VIDEO')}
         onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
         onSearchClick={() => setIsSearchOpen(true)}
+      />
+
+      {/* 스마트 멀티 핀보드 대시보드 */}
+      <PinnedDashboard
+        messages={messages}
+        onOpenInviteModal={currentRoom ? () => setIsInviteOpen(true) : undefined}
       />
 
       {/* Zero-Drop 오프라인 상태 및 자동 발송 대기 배너 */}
