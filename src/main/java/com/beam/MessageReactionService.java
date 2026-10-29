@@ -16,6 +16,7 @@ public class MessageReactionService {
     private final MessageReactionRepository reactionRepository;
     private final MessageRepository messageRepository;
     private final DirectMessageRepository directMessageRepository;
+    private final GroupMessageRepository groupMessageRepository;
 
     @Transactional
     public MessageReactionEntity addReaction(Long messageId, MessageType messageType,
@@ -95,9 +96,9 @@ public class MessageReactionService {
 
     private void validateMessageExists(Long messageId, MessageType messageType) {
         boolean exists = switch (messageType) {
-            case ROOM -> messageRepository.existsById(messageId);
+            case ROOM -> messageRepository.existsById(messageId) || groupMessageRepository.existsById(messageId);
             case DIRECT -> directMessageRepository.existsById(messageId);
-            case GROUP -> messageRepository.existsById(messageId); // Use same repo for now
+            case GROUP -> groupMessageRepository.existsById(messageId) || messageRepository.existsById(messageId);
         };
 
         if (!exists) {

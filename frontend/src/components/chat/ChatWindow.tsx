@@ -12,6 +12,7 @@ import { CallModal } from './CallModal';
 import { RoomInviteModal } from './RoomInviteModal';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { PinnedDashboard } from './PinnedDashboard';
+import { StarredMessagesModal } from './StarredMessagesModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -44,6 +45,18 @@ export function ChatWindow() {
   const [isAiDigestOpen, setIsAiDigestOpen] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isStarredVaultOpen, setIsStarredVaultOpen] = useState(false);
+
+  const handleScrollToMessage = (messageId: number) => {
+    const el = document.getElementById(`message-${messageId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.backgroundColor = 'rgba(245, 158, 11, 0.22)';
+      setTimeout(() => {
+        el.style.backgroundColor = 'transparent';
+      }, 1800);
+    }
+  };
 
   const [isOnline, setIsOnline] = useState(offlineQueueManager.isOnline());
   const [pendingCount, setPendingCount] = useState(offlineQueueManager.getPendingCount());
@@ -112,11 +125,13 @@ export function ChatWindow() {
         onVideoCallClick={() => handleStartCall('VIDEO')}
         onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
         onSearchClick={() => setIsSearchOpen(true)}
+        onStarredVaultClick={() => setIsStarredVaultOpen(true)}
       />
 
       {/* 스마트 멀티 핀보드 대시보드 */}
       <PinnedDashboard
         messages={messages}
+        onScrollToMessage={handleScrollToMessage}
         onOpenInviteModal={currentRoom ? () => setIsInviteOpen(true) : undefined}
       />
 
@@ -220,6 +235,13 @@ export function ChatWindow() {
       <GlobalSearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+      />
+
+      {/* 나만의 별표 메시지 & 메모 금고 모달 */}
+      <StarredMessagesModal
+        open={isStarredVaultOpen}
+        onClose={() => setIsStarredVaultOpen(false)}
+        onJumpToMessage={handleScrollToMessage}
       />
     </Box>
   );

@@ -13,6 +13,7 @@ import {
   Videocam,
   QrCode2,
   Search,
+  Star,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -73,6 +74,7 @@ interface ChatRoomHeaderProps {
   onVideoCallClick?: () => void;
   onInviteClick?: () => void;
   onSearchClick?: () => void;
+  onStarredVaultClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -89,6 +91,7 @@ export function ChatRoomHeader({
   onVideoCallClick,
   onInviteClick,
   onSearchClick,
+  onStarredVaultClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -250,6 +253,18 @@ export function ChatRoomHeader({
           sx={{ color: '#FEE500', bgcolor: 'rgba(254, 229, 0, 0.1)', '&:hover': { bgcolor: 'rgba(254, 229, 0, 0.25)' } }}
         >
           <QrCode2 fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 나만의 별표 메시지 & 메모 금고 버튼 */}
+      {onStarredVaultClick && (
+        <IconButton
+          size="small"
+          onClick={onStarredVaultClick}
+          title="나만의 별표 메시지 & 메모 금고"
+          sx={{ color: '#F59E0B', bgcolor: 'rgba(245, 158, 11, 0.12)', '&:hover': { bgcolor: 'rgba(245, 158, 11, 0.25)' } }}
+        >
+          <Star fontSize="small" />
         </IconButton>
       )}
 

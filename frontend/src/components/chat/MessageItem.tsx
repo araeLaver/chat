@@ -18,6 +18,9 @@ import {
   Edit,
   DeleteOutline,
   RecordVoiceOver,
+  AddReaction,
+  StarBorder,
+  Star,
 } from '@mui/icons-material';
 import { useState } from 'react';
 import { format } from 'date-fns';
@@ -25,6 +28,7 @@ import { useTheme } from '@mui/material/styles';
 import { Avatar } from '../common/Avatar';
 import { useAuthStore } from '../../stores/authStore';
 import { roomsApi } from '../../api/rooms';
+import { apiClient } from '../../api/axios';
 import { showSuccess } from '../../stores/notificationStore';
 import { ContextPills } from './ContextPills';
 import { ViewOnceBubble } from './ViewOnceBubble';
@@ -33,6 +37,7 @@ import { SplitBillCard, type SplitBillData } from './SplitBillCard';
 import { P2PFileCard } from './P2PFileCard';
 import { VoiceBubble } from './VoiceBubble';
 import { MarkdownContent } from './MarkdownContent';
+import { RichLinkPreview } from './RichLinkPreview';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -69,6 +74,67 @@ export function MessageItem({
   const [showVoiceTranscription, setShowVoiceTranscription] = useState(false);
   const [inlineTranslation, setInlineTranslation] = useState<string | null>(null);
   const [translating, setTranslating] = useState<boolean>(false);
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [isStarred, setIsStarred] = useState(false);
+  const [myReactions, setMyReactions] = useState<Record<string, boolean>>({});
+  const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(() => {
+    const counts: Record<string, number> = {};
+    if (message.reactions) {
+      for (const r of message.reactions) {
+        counts[r.emoji] = (counts[r.emoji] || 0) + 1;
+      }
+    }
+    return counts;
+  });
+
+  const QUICK_EMOJIS = ['👍', '❤️', '🔥', '🎉', '😂', '✅'];
+
+  const handleToggleReaction = async (emoji: string) => {
+    setShowReactionPicker(false);
+    const alreadyReacted = Boolean(myReactions[emoji]);
+    setMyReactions((prev) => ({ ...prev, [emoji]: !alreadyReacted }));
+    setReactionCounts((prev) => {
+      const current = prev[emoji] || 0;
+      const next = alreadyReacted ? Math.max(0, current - 1) : current + 1;
+      const updated = { ...prev };
+      if (next <= 0) {
+        delete updated[emoji];
+      } else {
+        updated[emoji] = next;
+      }
+      return updated;
+    });
+
+    if (message.id) {
+      try {
+        await apiClient.post('/api/v1/reactions/toggle', {
+          messageId: message.id,
+          messageType: 'GROUP',
+          emoji,
+        });
+      } catch {}
+    }
+  };
+
+  const handleToggleStar = async () => {
+    const nextStarred = !isStarred;
+    setIsStarred(nextStarred);
+    showSuccess(
+      nextStarred
+        ? '⭐ 나만의 별표 금고에 보관되었습니다.'
+        : '별표 금고에서 제거되었습니다.'
+    );
+    if (message.id) {
+      try {
+        await apiClient.post('/api/v1/stars/toggle', {
+          messageId: message.id,
+          messageType: 'GROUP',
+          roomId: message.roomId ? String(message.roomId) : undefined,
+          note: `[${message.sender}] ${displayContent}`,
+        });
+      } catch {}
+    }
+  };
 
   // Check special message types
   const isViewOnceMessage = Boolean(message.isViewOnce);
@@ -199,12 +265,15 @@ export function MessageItem({
 
   return (
     <Box
+      id={message.id ? `message-${message.id}` : undefined}
       sx={{
         display: 'flex',
         flexDirection: isOwnMessage ? 'row-reverse' : 'row',
         gap: 1,
         mb: isLastInGroup ? 1 : 0.25,
         mt: isFirstInGroup ? 0.5 : 0,
+        transition: 'background-color 0.4s ease',
+        borderRadius: 2,
         '&:hover .message-actions': { opacity: 1 },
       }}
     >
@@ -396,7 +465,10 @@ export function MessageItem({
 
           {/* 스마트 콘텍스트 알약 (계좌/토스송금, 캘린더, 지도) */}
           {displayContent && !isEditing && (
-            <ContextPills content={displayContent} />
+            <>
+              <ContextPills content={displayContent} />
+              <RichLinkPreview content={displayContent} />
+            </>
           )}
 
           {/* 무료 음성(STT) 자막 변환 및 전용 웨이브폼 재생기 */}
@@ -512,32 +584,93 @@ export function MessageItem({
           </Box>
         )}
 
-        {/* 리액션 */}
-        {message.reactions && message.reactions.length > 0 && (
-          <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }}>
-            {message.reactions.map((reaction) => (
+        {/* 리액션 카운터 칩 */}
+        {Object.keys(reactionCounts).length > 0 && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+            {Object.entries(reactionCounts).map(([emoji, count]) => (
               <Chip
-                key={reaction.id}
-                label={`${reaction.emoji} ${message.reactions?.filter(r => r.emoji === reaction.emoji).length}`}
+                key={emoji}
+                label={`${emoji} ${count}`}
                 size="small"
-                sx={{ height: 24 }}
+                onClick={() => handleToggleReaction(emoji)}
+                sx={{
+                  height: 22,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  bgcolor: myReactions[emoji] ? 'rgba(36, 161, 222, 0.2)' : 'action.hover',
+                  border: myReactions[emoji] ? '1px solid #24A1DE' : '1px solid transparent',
+                }}
               />
             ))}
           </Box>
         )}
       </Box>
 
-      {/* 액션 버튼 (답장 / 수정 / 모두에게서 삭제) */}
+      {/* 액션 버튼 (리액션 / 별표 보관 / 답장 / 수정 / 모두에게서 삭제) */}
       <Box
         className="message-actions"
         sx={{
-          opacity: 0,
+          position: 'relative',
+          opacity: showReactionPicker ? 1 : 0,
           transition: 'opacity 0.2s',
           alignSelf: 'center',
           display: 'flex',
           gap: 0.25,
         }}
       >
+        {showReactionPicker && (
+          <Paper
+            elevation={4}
+            sx={{
+              position: 'absolute',
+              bottom: '100%',
+              left: isOwnMessage ? 'auto' : 0,
+              right: isOwnMessage ? 0 : 'auto',
+              mb: 0.5,
+              px: 0.75,
+              py: 0.4,
+              borderRadius: 5,
+              display: 'flex',
+              gap: 0.25,
+              zIndex: 20,
+              bgcolor: 'background.paper',
+            }}
+          >
+            {QUICK_EMOJIS.map((emoji) => (
+              <IconButton
+                key={emoji}
+                size="small"
+                onClick={() => handleToggleReaction(emoji)}
+                sx={{
+                  fontSize: '1.05rem',
+                  p: 0.4,
+                  '&:hover': { transform: 'scale(1.25)' },
+                  transition: 'transform 0.15s',
+                }}
+              >
+                {emoji}
+              </IconButton>
+            ))}
+          </Paper>
+        )}
+
+        <Tooltip title="빠른 이모지 리액션">
+          <IconButton size="small" onClick={() => setShowReactionPicker(!showReactionPicker)}>
+            <AddReaction fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={isStarred ? '별표 금고 보관됨' : '별표 금고에 보관'}>
+          <IconButton
+            size="small"
+            onClick={handleToggleStar}
+            sx={{ color: isStarred ? '#F59E0B' : 'inherit' }}
+          >
+            {isStarred ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+
         <Tooltip title="답장">
           <IconButton size="small" onClick={() => onReply?.(message)}>
             <Reply fontSize="small" />
