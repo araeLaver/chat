@@ -29,7 +29,8 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const {roomId, roomName} = route.params as any;
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [isCatchUpVisible, setIsCatchUpVisible] = useState(false);
-  const [filterTag, setFilterTag] = useState<'ALL' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART'>('ALL');
+  const [filterTag, setFilterTag] = useState<'ALL' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
+  const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
   const {messages, typingUsers, addMessage, setMessages} = useChatStore();
@@ -68,6 +69,10 @@ export function ChatRoomScreen({route, navigation}: Props) {
     try {
       const history = await messagesApi.getMessages(roomId);
       setMessages(roomId, history);
+      const pins = await roomsApi.getPinnedMessages(roomId).catch(() => []);
+      if (pins && pins.length > 0) {
+        setPinnedBannerNote(pins[0].note || `고정된 공지 #${pins[0].messageId}`);
+      }
     } catch (error) {
       console.error('Failed to load message history:', error);
     } finally {
@@ -87,6 +92,17 @@ export function ChatRoomScreen({route, navigation}: Props) {
       }
       if (filterTag === 'FILE') {
         return msg.type === 'file' || (Boolean(msg.fileUrl) && !msg.mimeType?.startsWith('image/'));
+      }
+      if (filterTag === 'ACTION') {
+        const text = msg.content || '';
+        return (
+          text.startsWith('[POLL:') ||
+          text.startsWith('[BILL:') ||
+          text.startsWith('[P2P_FILE:') ||
+          (msg.type as string) === 'POLL' ||
+          (msg.type as string) === 'BILL' ||
+          (msg.type as string) === 'P2P_FILE'
+        );
       }
       if (filterTag === 'SMART') {
         const text = msg.content || '';
@@ -155,12 +171,25 @@ export function ChatRoomScreen({route, navigation}: Props) {
     }
   };
 
+  const handlePinMessage = async (targetMsg: ChatMessage) => {
+    const noteText = `[${targetMsg.sender}] ${targetMsg.content}`;
+    setPinnedBannerNote(noteText);
+    if (targetMsg.id) {
+      await roomsApi.pinMessage(targetMsg.id, String(roomId), noteText).catch(() => {});
+    }
+    Alert.alert('상단 고정 완료', '채팅방 상단 스마트 핀보드에 공지로 고정되었습니다.');
+  };
+
   const handleMessageLongPress = useCallback(
     (message: ChatMessage) => {
-      // 내 메시지인 경우: 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
+      // 내 메시지인 경우: 공지 고정 + 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
       if (message.sender === user?.username) {
         Alert.alert('내 메시지 관리', message.content, [
           {text: '취소', style: 'cancel'},
+          {
+            text: '📌 상단 핀보드 공지 고정',
+            onPress: () => handlePinMessage(message),
+          },
           {
             text: '모두에게서 삭제 (양방향 회수)',
             style: 'destructive',
@@ -170,12 +199,16 @@ export function ChatRoomScreen({route, navigation}: Props) {
         return;
       }
 
-      // 상대방 메시지인 경우: 신고하기
+      // 상대방 메시지인 경우: 공지 고정 또는 신고하기
       Alert.alert(
         '메시지 옵션',
         `발신자: ${message.sender}`,
         [
           {text: '취소', style: 'cancel'},
+          {
+            text: '📌 상단 핀보드 공지 고정',
+            onPress: () => handlePinMessage(message),
+          },
           {
             text: '부적절한 메시지 신고',
             style: 'destructive',
@@ -290,12 +323,30 @@ export function ChatRoomScreen({route, navigation}: Props) {
             <Text style={[styles.filterChipText, filterTag === 'FILE' && styles.filterChipTextActive]}>📁 파일</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'ACTION' && styles.filterChipActive]}
+            onPress={() => setFilterTag('ACTION')}>
+            <Text style={[styles.filterChipText, filterTag === 'ACTION' && styles.filterChipTextActive]}>📊 투표/정산</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={[styles.filterChip, filterTag === 'SMART' && styles.filterChipActive]}
             onPress={() => setFilterTag('SMART')}>
             <Text style={[styles.filterChipText, filterTag === 'SMART' && styles.filterChipTextActive]}>⚡ 스마트</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
+
+      {/* 상단 스마트 멀티 핀보드 배너 */}
+      {pinnedBannerNote && (
+        <View style={styles.pinnedBanner}>
+          <Text style={styles.pinnedBannerIcon}>📌</Text>
+          <Text style={styles.pinnedBannerText} numberOfLines={1}>
+            {pinnedBannerNote}
+          </Text>
+          <TouchableOpacity onPress={() => setPinnedBannerNote(null)}>
+            <Text style={styles.pinnedBannerClose}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <FlatList
         ref={flatListRef}
@@ -387,5 +438,30 @@ const styles = StyleSheet.create({
   messageList: {
     paddingHorizontal: 12,
     paddingVertical: 8,
+  },
+  pinnedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FDE68A',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  pinnedBannerIcon: {
+    fontSize: 13,
+    marginRight: 6,
+  },
+  pinnedBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  pinnedBannerClose: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#92400E',
+    paddingHorizontal: 6,
   },
 });

@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, Image, TouchableOpacity, Linking} from 'react-na
 import {format} from 'date-fns';
 import {Avatar} from '../common/Avatar';
 import {ContextPills} from './ContextPills';
+import {roomsApi} from '../../api/rooms';
 import type {ChatMessage} from '../../types';
 
 interface MessageBubbleProps {
@@ -61,6 +62,37 @@ export function MessageBubble({
 
   const [pollState, setPollState] = useState(pollData);
   const [userVotedIdx, setUserVotedIdx] = useState<number | null>(null);
+  const [showReactionBar, setShowReactionBar] = useState(false);
+  const [isStarred, setIsStarred] = useState(false);
+  const [myReactions, setMyReactions] = useState<Record<string, boolean>>({});
+  const [reactionCounts, setReactionCounts] = useState<Record<string, number>>({});
+  const QUICK_EMOJIS = ['👍', '❤️', '🔥', '🎉', '😂', '✅'];
+
+  const handleToggleReaction = async (emoji: string) => {
+    setShowReactionBar(false);
+    const already = Boolean(myReactions[emoji]);
+    setMyReactions(prev => ({...prev, [emoji]: !already}));
+    setReactionCounts(prev => {
+      const next = already ? Math.max(0, (prev[emoji] || 0) - 1) : (prev[emoji] || 0) + 1;
+      const copy = {...prev};
+      if (next <= 0) {
+        delete copy[emoji];
+      } else {
+        copy[emoji] = next;
+      }
+      return copy;
+    });
+    if (message.id) {
+      roomsApi.toggleReaction(message.id, emoji).catch(() => {});
+    }
+  };
+
+  const handleToggleStar = async () => {
+    setIsStarred(prev => !prev);
+    if (message.id && message.roomId) {
+      roomsApi.toggleStar(message.id, String(message.roomId), `[${message.sender}] ${contentStr}`).catch(() => {});
+    }
+  };
 
   useEffect(() => {
     let timer: any;
@@ -70,9 +102,12 @@ export function MessageBubble({
       }, 1000);
     } else if (viewOnceOpen && viewOnceCountdown === 0 && !viewOnceBurned) {
       setViewOnceBurned(true);
+      if (message.roomId && message.id) {
+        roomsApi.burnMessage(message.roomId, message.id).catch(() => {});
+      }
     }
     return () => clearTimeout(timer);
-  }, [viewOnceOpen, viewOnceCountdown, viewOnceBurned]);
+  }, [viewOnceOpen, viewOnceCountdown, viewOnceBurned, message.roomId, message.id]);
 
   const handleVote = (idx: number) => {
     if (userVotedIdx === idx || !pollState) return;
@@ -262,28 +297,102 @@ export function MessageBubble({
                 </View>
               )}
 
-              {/* Text content */}
+              {/* Text content & Code Block support */}
               {message.content && (
-                <Text
-                  style={[
-                    styles.messageText,
-                    isOwn ? styles.ownMessageText : styles.otherMessageText,
-                  ]}>
-                  {message.content}
-                </Text>
+                contentStr.includes('```') ? (
+                  <View style={styles.codeBlockBox}>
+                    <Text style={styles.codeBlockLang}>💻 CODE</Text>
+                    <Text style={styles.codeBlockText}>
+                      {contentStr.replace(/```[a-zA-Z0-9_-]*\n?/g, '').trim()}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text
+                    style={[
+                      styles.messageText,
+                      isOwn ? styles.ownMessageText : styles.otherMessageText,
+                    ]}>
+                    {message.content}
+                  </Text>
+                )
               )}
 
               {/* Smart Context Pills (계좌/토스송금, 캘린더, 지도) */}
               {message.content && <ContextPills content={message.content} />}
 
-              {/* 실시간 무료 인라인 번역 */}
-              {contentStr.length > 3 && (
+              {/* Smart Link / YouTube Unfurling Preview */}
+              {contentStr.match(/https?:\/\/[^\s]+/i) && (
+                <TouchableOpacity
+                  onPress={() => {
+                    const url = contentStr.match(/https?:\/\/[^\s]+/i)?.[0];
+                    if (url) Linking.openURL(url).catch(() => {});
+                  }}
+                  style={styles.linkPreviewCard}>
+                  <Text style={styles.linkPreviewBadge}>
+                    {contentStr.match(/youtu\.?be/i) ? '🎬 YouTube 영상 바로보기' : '🔗 스마트 링크 프리뷰'}
+                  </Text>
+                  <Text style={styles.linkPreviewUrl} numberOfLines={1}>
+                    {contentStr.match(/https?:\/\/[^\s]+/i)?.[0]}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {/* 실시간 무료 인라인 번역 & 빠른 리액션/별표 바 */}
+              {contentStr.length > 0 && (
                 <View style={styles.translateSection}>
-                  <TouchableOpacity onPress={handleTranslate} style={styles.translateBtn}>
-                    <Text style={styles.translateBtnText}>
-                      {isTranslating ? '번역 중...' : translatedText ? '원문 보기' : '🌐 실시간 번역'}
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={styles.quickActionRow}>
+                    {contentStr.length > 3 && (
+                      <TouchableOpacity onPress={handleTranslate} style={styles.translateBtn}>
+                        <Text style={styles.translateBtnText}>
+                          {isTranslating ? '번역 중...' : translatedText ? '원문 보기' : '🌐 번역'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      onPress={() => setShowReactionBar(!showReactionBar)}
+                      style={styles.translateBtn}>
+                      <Text style={styles.translateBtnText}>😊 공감</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleToggleStar}
+                      style={[styles.translateBtn, isStarred && styles.starActiveBtn]}>
+                      <Text style={styles.translateBtnText}>
+                        {isStarred ? '⭐ 보관됨' : '☆ 별표'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {showReactionBar && (
+                    <View style={styles.emojiPickerRow}>
+                      {QUICK_EMOJIS.map(emoji => (
+                        <TouchableOpacity
+                          key={emoji}
+                          onPress={() => handleToggleReaction(emoji)}
+                          style={styles.emojiOptionBtn}>
+                          <Text style={styles.emojiOptionText}>{emoji}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
+                  {Object.keys(reactionCounts).length > 0 && (
+                    <View style={styles.reactionChipRow}>
+                      {Object.entries(reactionCounts).map(([emoji, count]) => (
+                        <TouchableOpacity
+                          key={emoji}
+                          onPress={() => handleToggleReaction(emoji)}
+                          style={[
+                            styles.reactionChip,
+                            myReactions[emoji] && styles.reactionChipActive,
+                          ]}>
+                          <Text style={styles.reactionChipText}>
+                            {emoji} {count}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
                   {translatedText && (
                     <View style={styles.translatedBox}>
                       <Text style={styles.translatedTitle}>🌐 인라인 번역:</Text>
@@ -726,6 +835,96 @@ const styles = StyleSheet.create({
   },
   p2pBtnText: {
     fontSize: 12,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  codeBlockBox: {
+    backgroundColor: '#1E1E2E',
+    borderRadius: 8,
+    padding: 10,
+    marginVertical: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  codeBlockLang: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#89B4FA',
+    marginBottom: 4,
+    fontFamily: 'monospace',
+  },
+  codeBlockText: {
+    fontSize: 12,
+    color: '#CDD6F4',
+    fontFamily: 'monospace',
+    lineHeight: 17,
+  },
+  linkPreviewCard: {
+    marginTop: 6,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    borderLeftWidth: 3,
+    borderLeftColor: '#24A1DE',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  linkPreviewBadge: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#24A1DE',
+    marginBottom: 2,
+  },
+  linkPreviewUrl: {
+    fontSize: 11,
+    color: '#B0BEC5',
+  },
+  quickActionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    alignItems: 'center',
+  },
+  starActiveBtn: {
+    backgroundColor: 'rgba(245, 158, 11, 0.25)',
+    borderColor: '#F59E0B',
+    borderWidth: 1,
+  },
+  emojiPickerRow: {
+    flexDirection: 'row',
+    backgroundColor: '#0E1621',
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginTop: 6,
+    gap: 6,
+    alignSelf: 'flex-start',
+  },
+  emojiOptionBtn: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  emojiOptionText: {
+    fontSize: 16,
+  },
+  reactionChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginTop: 6,
+  },
+  reactionChip: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  reactionChipActive: {
+    backgroundColor: 'rgba(36, 161, 222, 0.3)',
+    borderWidth: 1,
+    borderColor: '#24A1DE',
+  },
+  reactionChipText: {
+    fontSize: 11,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },

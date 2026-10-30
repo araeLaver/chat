@@ -21,6 +21,7 @@ import {
   AddReaction,
   StarBorder,
   Star,
+  PushPin,
 } from '@mui/icons-material';
 import { useState } from 'react';
 import { format } from 'date-fns';
@@ -76,6 +77,7 @@ export function MessageItem({
   const [translating, setTranslating] = useState<boolean>(false);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [isStarred, setIsStarred] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
   const [myReactions, setMyReactions] = useState<Record<string, boolean>>({});
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(() => {
     const counts: Record<string, number> = {};
@@ -133,6 +135,30 @@ export function MessageItem({
           note: `[${message.sender}] ${displayContent}`,
         });
       } catch {}
+    }
+  };
+
+  const handleTogglePin = async () => {
+    if (!message.id || !message.roomId) return;
+    const nextPinned = !isPinned;
+    setIsPinned(nextPinned);
+    try {
+      if (nextPinned) {
+        await apiClient.post('/api/v1/pins', {
+          messageId: message.id,
+          messageType: 'GROUP',
+          contextType: 'ROOM',
+          contextId: String(message.roomId),
+          note: `[${message.sender}] ${displayContent}`,
+        });
+        showSuccess('📌 상단 스마트 핀보드에 공지로 고정되었습니다.');
+      } else {
+        await apiClient.delete(`/api/v1/pins/GROUP/${message.id}?contextType=ROOM&contextId=${message.roomId}`);
+        showSuccess('상단 고정에서 해제되었습니다.');
+      }
+      window.dispatchEvent(new CustomEvent('beam:pins-updated'));
+    } catch {
+      window.dispatchEvent(new CustomEvent('beam:pins-updated'));
     }
   };
 
@@ -668,6 +694,16 @@ export function MessageItem({
             sx={{ color: isStarred ? '#F59E0B' : 'inherit' }}
           >
             {isStarred ? <Star fontSize="small" /> : <StarBorder fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={isPinned ? '상단 공지 고정됨' : '상단 핀보드에 공지 고정'}>
+          <IconButton
+            size="small"
+            onClick={handleTogglePin}
+            sx={{ color: isPinned ? '#24A1DE' : 'inherit' }}
+          >
+            <PushPin fontSize="small" />
           </IconButton>
         </Tooltip>
 

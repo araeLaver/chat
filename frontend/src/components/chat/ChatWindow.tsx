@@ -130,6 +130,7 @@ export function ChatWindow() {
 
       {/* 스마트 멀티 핀보드 대시보드 */}
       <PinnedDashboard
+        roomId={roomId}
         messages={messages}
         onScrollToMessage={handleScrollToMessage}
         onOpenInviteModal={currentRoom ? () => setIsInviteOpen(true) : undefined}

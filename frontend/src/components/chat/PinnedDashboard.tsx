@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -15,10 +15,19 @@ import {
   KeyboardArrowDown,
   KeyboardArrowUp,
   Share,
+  Campaign,
 } from '@mui/icons-material';
+import { apiClient } from '../../api/axios';
 import type { ChatMessage } from '../../types';
 
+interface ServerPinItem {
+  id: number;
+  messageId: number;
+  note?: string;
+}
+
 interface PinnedDashboardProps {
+  roomId?: string;
   messages: ChatMessage[];
   onScrollToMessage?: (messageId: number) => void;
   onOpenScheduledModal?: () => void;
@@ -26,31 +35,60 @@ interface PinnedDashboardProps {
 }
 
 export const PinnedDashboard: React.FC<PinnedDashboardProps> = ({
+  roomId,
   messages,
   onScrollToMessage,
   onOpenScheduledModal,
   onOpenInviteModal,
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const [serverPins, setServerPins] = useState<ServerPinItem[]>([]);
+
+  const fetchServerPins = useCallback(async () => {
+    if (!roomId) return;
+    try {
+      const res = await apiClient.get(`/api/v1/pins/ROOM/${roomId}`);
+      setServerPins(res.data?.pinnedMessages || []);
+    } catch {}
+  }, [roomId]);
+
+  useEffect(() => {
+    fetchServerPins();
+    const handler = () => fetchServerPins();
+    window.addEventListener('beam:pins-updated', handler);
+    return () => {
+      window.removeEventListener('beam:pins-updated', handler);
+    };
+  }, [fetchServerPins]);
 
   // Extract pinned items
-  const polls = messages.filter((m) => (m.type as string) === 'POLL');
-  const bills = messages.filter((m) => (m.type as string) === 'BILL');
-  const p2pFiles = messages.filter((m) => (m.type as string) === 'P2P_FILE');
+  const polls = messages.filter(
+    (m) => (m.type as string) === 'POLL' || m.content?.startsWith('[POLL:')
+  );
+  const bills = messages.filter(
+    (m) => (m.type as string) === 'BILL' || m.content?.startsWith('[BILL:')
+  );
+  const p2pFiles = messages.filter(
+    (m) => (m.type as string) === 'P2P_FILE' || m.content?.startsWith('[P2P_FILE:')
+  );
 
-  const totalPinned = polls.length + bills.length + p2pFiles.length;
+  const totalPinned = serverPins.length + polls.length + bills.length + p2pFiles.length;
 
   if (totalPinned === 0) {
     return null;
   }
 
+  const latestPin = serverPins[0];
   const latestPoll = polls[polls.length - 1];
   const latestBill = bills[bills.length - 1];
 
   let parsedPollTitle = '';
   if (latestPoll) {
     try {
-      const data = JSON.parse(latestPoll.content);
+      const raw = latestPoll.content.startsWith('[POLL:')
+        ? latestPoll.content.slice(6, -1)
+        : latestPoll.content;
+      const data = JSON.parse(raw);
       parsedPollTitle = data.title || '진행 중인 투표';
     } catch {
       parsedPollTitle = '진행 중인 투표';
@@ -60,8 +98,11 @@ export const PinnedDashboard: React.FC<PinnedDashboardProps> = ({
   let parsedBillTitle = '';
   if (latestBill) {
     try {
-      const data = JSON.parse(latestBill.content);
-      parsedBillTitle = `${data.title || '정산 요청'} (${Number(data.amountPerPerson || 0).toLocaleString()}원/인)`;
+      const raw = latestBill.content.startsWith('[BILL:')
+        ? latestBill.content.slice(6, -1)
+        : latestBill.content;
+      const data = JSON.parse(raw);
+      parsedBillTitle = `${data.title || '정산 요청'} (${Number(data.amountPerPerson || data.perPersonAmount || 0).toLocaleString()}원/인)`;
     } catch {
       parsedBillTitle = '정산 요청';
     }
@@ -95,6 +136,22 @@ export const PinnedDashboard: React.FC<PinnedDashboardProps> = ({
           <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', whiteSpace: 'nowrap' }}>
             스마트 핀보드 ({totalPinned})
           </Typography>
+
+          {latestPin && (
+            <Chip
+              icon={<Campaign sx={{ fontSize: '14px !important' }} />}
+              label={latestPin.note || `공지 #${latestPin.messageId}`}
+              size="small"
+              sx={{
+                height: 20,
+                fontSize: '0.68rem',
+                bgcolor: 'rgba(245, 158, 11, 0.14)',
+                color: '#D97706',
+                fontWeight: 600,
+                maxWidth: 180,
+              }}
+            />
+          )}
 
           {/* Quick Preview Badge */}
           {latestPoll && (
@@ -141,10 +198,31 @@ export const PinnedDashboard: React.FC<PinnedDashboardProps> = ({
       <Collapse in={expanded}>
         <Box sx={{ px: 2, py: 1.5, bgcolor: 'action.hover', borderTop: '1px dashed', borderColor: 'divider' }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+            {serverPins.map((pin) => (
+              <Button
+                key={`server-pin-${pin.id}`}
+                size="small"
+                variant="outlined"
+                startIcon={<Campaign />}
+                onClick={() => onScrollToMessage?.(pin.messageId)}
+                sx={{
+                  fontSize: '0.75rem',
+                  textTransform: 'none',
+                  py: 0.2,
+                  px: 1,
+                  borderColor: '#D97706',
+                  color: '#D97706',
+                }}
+              >
+                {(pin.note || `공지 #${pin.messageId}`).slice(0, 32)}
+              </Button>
+            ))}
+
             {polls.map((poll) => {
               let title = '투표';
               try {
-                title = JSON.parse(poll.content).title;
+                const raw = poll.content.startsWith('[POLL:') ? poll.content.slice(6, -1) : poll.content;
+                title = JSON.parse(raw).title;
               } catch {}
               return (
                 <Button
@@ -170,7 +248,8 @@ export const PinnedDashboard: React.FC<PinnedDashboardProps> = ({
             {bills.map((bill) => {
               let title = '정산';
               try {
-                const b = JSON.parse(bill.content);
+                const raw = bill.content.startsWith('[BILL:') ? bill.content.slice(6, -1) : bill.content;
+                const b = JSON.parse(raw);
                 title = `${b.title} (${Number(b.totalAmount || 0).toLocaleString()}원)`;
               } catch {}
               return (

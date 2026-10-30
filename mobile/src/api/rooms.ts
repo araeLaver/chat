@@ -46,6 +46,55 @@ export const roomsApi = {
     const response = await apiClient.get<CatchUpData>(`/api/v1/rooms/${roomId}/catchup`);
     return response.data;
   },
+
+  getAiDigest: async (roomId: string | number): Promise<any> => {
+    const response = await apiClient.get(`/api/v1/rooms/${roomId}/ai-digest`);
+    return response.data;
+  },
+
+  burnMessage: async (roomId: string | number, messageId: number): Promise<void> => {
+    await apiClient.post(`/api/v1/rooms/${roomId}/messages/${messageId}/burn`);
+  },
+
+  toggleReaction: async (messageId: number, emoji: string): Promise<any> => {
+    const response = await apiClient.post('/api/v1/reactions/toggle', {
+      messageId,
+      messageType: 'GROUP',
+      emoji,
+    });
+    return response.data;
+  },
+
+  toggleStar: async (messageId: number, roomId: string, note: string): Promise<any> => {
+    const response = await apiClient.post('/api/v1/stars/toggle', {
+      messageId,
+      messageType: 'GROUP',
+      roomId: String(roomId),
+      note,
+    });
+    return response.data;
+  },
+
+  getMyStars: async (): Promise<any[]> => {
+    const response = await apiClient.get('/api/v1/stars/my?page=0&size=50');
+    return response.data?.starredMessages || [];
+  },
+
+  pinMessage: async (messageId: number, roomId: string, note: string): Promise<any> => {
+    const response = await apiClient.post('/api/v1/pins', {
+      messageId,
+      messageType: 'GROUP',
+      contextType: 'ROOM',
+      contextId: String(roomId),
+      note,
+    });
+    return response.data;
+  },
+
+  getPinnedMessages: async (roomId: string | number): Promise<any[]> => {
+    const response = await apiClient.get(`/api/v1/pins/ROOM/${roomId}`);
+    return response.data?.pinnedMessages || [];
+  },
 };
 
 export default roomsApi;
