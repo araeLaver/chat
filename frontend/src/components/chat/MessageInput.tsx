@@ -31,9 +31,11 @@ import {
   ReceiptLong,
   FlashOn,
   Mic,
+  Brush,
 } from '@mui/icons-material';
 import { CreateActionModal } from './CreateActionModal';
 import { VoiceRecorder } from './VoiceRecorder';
+import { QuickSketchModal } from './QuickSketchModal';
 import { webrtcTransferManager } from '../../utils/webrtcFileTransfer';
 
 interface MessageInputProps {
@@ -81,6 +83,7 @@ export function MessageInput({
   const [isSilentMode, setIsSilentMode] = useState(false);
   const [isViewOnceMode, setIsViewOnceMode] = useState(false);
   const [actionModalOpen, setActionModalOpen] = useState(false);
+  const [sketchModalOpen, setSketchModalOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -275,6 +278,18 @@ export function MessageInput({
             </IconButton>
           </Tooltip>
 
+          {/* 1초 인룸 화이트보드 스케치 버튼 */}
+          <Tooltip title="🎨 1초 인룸 화이트보드 & 약도 스케치">
+            <IconButton
+              onClick={() => setSketchModalOpen(true)}
+              disabled={disabled}
+              size="small"
+              sx={{ color: '#38BDF8' }}
+            >
+              <Brush />
+            </IconButton>
+          </Tooltip>
+
           {/* TTL 버튼 */}
           <Tooltip title="자동 삭제 설정">
             <IconButton
@@ -376,6 +391,15 @@ export function MessageInput({
             <ReceiptLong sx={{ color: '#10B981' }} />
           </ListItemIcon>
           <ListItemText>💸 1초 N빵 정산 만들기</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setAttachMenuAnchor(null); setSketchModalOpen(true); }}>
+          <ListItemIcon>
+            <Brush sx={{ color: '#38BDF8' }} />
+          </ListItemIcon>
+          <ListItemText
+            primary="🎨 1초 화이트보드 스케치"
+            secondary="약도, 손글씨, 도식을 즉석에서 그려 전송"
+          />
         </MenuItem>
         <MenuItem onClick={() => { setAttachMenuAnchor(null); p2pFileInputRef.current?.click(); }}>
           <ListItemIcon>
@@ -492,6 +516,15 @@ export function MessageInput({
         onClose={() => setActionModalOpen(false)}
         onSendActionMessage={(content) => {
           onSendMessage(content);
+        }}
+      />
+
+      {/* 1초 인룸 화이트보드 & 약도 스케치 모달 */}
+      <QuickSketchModal
+        open={sketchModalOpen}
+        onClose={() => setSketchModalOpen(false)}
+        onSendSketch={(file) => {
+          onSendFile(file);
         }}
       />
     </Box>

@@ -116,6 +116,26 @@ export function ChatRoomScreen({route, navigation}: Props) {
     });
   }, [roomMessages, filterTag]);
 
+  const smartReplies = useMemo(() => {
+    if (roomMessages.length === 0) return [];
+    const last = roomMessages[roomMessages.length - 1];
+    const text = last?.content || '';
+    if (!text) return [];
+    if (text.startsWith('[POLL:') || (last.type as string) === 'POLL') {
+      return ['📊 투표 완료했습니다!', '👍 좋은 의견이네요!', '결과 공유 감사합니다 🙏'];
+    }
+    if (text.startsWith('[BILL:') || (last.type as string) === 'BILL' || /(국민|신한|우리|하나|농협|카카오|토스|은행)/.test(text)) {
+      return ['💸 방금 송금 완료했습니다!', '확인했습니다! 오늘 중으로 보낼게요', '총무님 고생 많으셨어요 🙏'];
+    }
+    if (/(몇\s*시|언제|만날|약속|내일|오늘)/.test(text)) {
+      return ['👍 네, 그 시간 좋습니다!', '📍 약속 장소에서 뵐게요!', '잠시만요, 일정 확인해볼게요'];
+    }
+    if (last.sender !== user?.username) {
+      return ['✅ 확인했습니다!', '👍 감사합니다!', '네, 알겠습니다 🙌'];
+    }
+    return [];
+  }, [roomMessages, user?.username]);
+
   const handleSend = useCallback(
     (content: string, options?: { isSilent?: boolean; scheduledAt?: string }) => {
       if (!content.trim() || !user) return;
@@ -366,6 +386,23 @@ export function ChatRoomScreen({route, navigation}: Props) {
         <TypingIndicator users={roomTypingUsers} />
       )}
 
+      {/* 0.5초 원터치 AI 스마트 답장 바 */}
+      {smartReplies.length > 0 && (
+        <View style={styles.smartReplyBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.smartReplyScroll}>
+            <Text style={styles.smartReplyLabel}>✨ AI 답장</Text>
+            {smartReplies.map((reply, idx) => (
+              <TouchableOpacity
+                key={idx}
+                onPress={() => handleSend(reply)}
+                style={styles.smartReplyChip}>
+                <Text style={styles.smartReplyText}>{reply}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       <MessageInput onSend={handleSend} onTyping={handleTyping} />
 
       {/* 3초 AI 캐치업 모달 */}
@@ -463,5 +500,35 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#92400E',
     paddingHorizontal: 6,
+  },
+  smartReplyBar: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E0E7ED',
+    paddingVertical: 6,
+  },
+  smartReplyScroll: {
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    gap: 6,
+  },
+  smartReplyLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#24A1DE',
+    marginRight: 4,
+  },
+  smartReplyChip: {
+    backgroundColor: 'rgba(36, 161, 222, 0.08)',
+    borderColor: 'rgba(36, 161, 222, 0.35)',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  smartReplyText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1E293B',
   },
 });

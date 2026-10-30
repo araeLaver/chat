@@ -13,6 +13,7 @@ import { RoomInviteModal } from './RoomInviteModal';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { PinnedDashboard } from './PinnedDashboard';
 import { StarredMessagesModal } from './StarredMessagesModal';
+import { SmartReplyBar } from './SmartReplyBar';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -171,6 +172,13 @@ export function ChatWindow() {
           roomId={roomId}
         />
       </Box>
+
+      {/* 0.5초 원터치 문맥 인지 AI 스마트 답장 바 */}
+      <SmartReplyBar
+        messages={messages}
+        currentUsername={currentUser?.username}
+        onSelectReply={(replyText) => sendMessage(replyText)}
+      />
 
       {/* 메시지 입력 */}
       <Paper
