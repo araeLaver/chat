@@ -31,6 +31,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const [isCatchUpVisible, setIsCatchUpVisible] = useState(false);
   const [filterTag, setFilterTag] = useState<'ALL' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
   const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
+  const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   const {messages, typingUsers, addMessage, setMessages} = useChatStore();
@@ -38,20 +39,36 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const {sendMessage, joinRoom, leaveRoom, sendTyping} =
     useWebSocket();
 
-  // Navigation Header Right: 3초 캐치업 버튼
+  // Navigation Header Right: 프라이버시 실드 + 3초 캐치업 버튼
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <TouchableOpacity
-          style={styles.headerCatchUpButton}
-          onPress={() => setIsCatchUpVisible(true)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.headerCatchUpText}>⚡ 3초 캐치업</Text>
-        </TouchableOpacity>
+        <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <TouchableOpacity
+            style={[
+              styles.headerCatchUpButton,
+              isPrivacyMode && {backgroundColor: '#10B981', borderColor: '#10B981'},
+            ]}
+            onPress={() => setIsPrivacyMode(prev => !prev)}
+            activeOpacity={0.7}>
+            <Text
+              style={[
+                styles.headerCatchUpText,
+                isPrivacyMode && {color: '#FFFFFF'},
+              ]}>
+              {isPrivacyMode ? '🕶️ 실드ON' : '🕶️ 시선차단'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerCatchUpButton}
+            onPress={() => setIsCatchUpVisible(true)}
+            activeOpacity={0.7}>
+            <Text style={styles.headerCatchUpText}>⚡ 3초 캐치업</Text>
+          </TouchableOpacity>
+        </View>
       ),
     });
-  }, [navigation]);
+  }, [navigation, isPrivacyMode]);
 
   const roomMessages = messages.get(roomId) || [];
   const roomTypingUsers = typingUsers.get(roomId) || [];
@@ -300,6 +317,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
         isOwn={isOwn}
         showAvatar={showAvatar}
         showTime={showTime}
+        isPrivacyMode={isPrivacyMode}
         onLongPress={handleMessageLongPress}
       />
     );

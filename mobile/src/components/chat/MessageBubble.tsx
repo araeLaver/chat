@@ -11,6 +11,7 @@ interface MessageBubbleProps {
   isOwn: boolean;
   showAvatar: boolean;
   showTime: boolean;
+  isPrivacyMode?: boolean;
   onLongPress?: (message: ChatMessage) => void;
 }
 
@@ -19,8 +20,10 @@ export function MessageBubble({
   isOwn,
   showAvatar,
   showTime,
+  isPrivacyMode = false,
   onLongPress,
 }: MessageBubbleProps) {
+  const [privacyRevealed, setPrivacyRevealed] = useState(false);
   const isSystem = message.type === 'system';
   const isImage = message.type === 'image' || message.mimeType?.startsWith('image/');
   const isFile = message.type === 'file' && !isImage;
@@ -297,9 +300,15 @@ export function MessageBubble({
                 </View>
               )}
 
-              {/* Text content & Code Block support */}
+              {/* Text content & Code Block support & Privacy Shield */}
               {message.content && (
-                contentStr.includes('```') ? (
+                isPrivacyMode && !privacyRevealed ? (
+                  <TouchableOpacity onPress={() => setPrivacyRevealed(true)}>
+                    <Text style={[styles.messageText, {color: '#6EE7B7', fontWeight: '700'}]}>
+                      🕶️ [프라이버시 실드 • 탭하여 보기]
+                    </Text>
+                  </TouchableOpacity>
+                ) : contentStr.includes('```') ? (
                   <View style={styles.codeBlockBox}>
                     <Text style={styles.codeBlockLang}>💻 CODE</Text>
                     <Text style={styles.codeBlockText}>
@@ -308,6 +317,7 @@ export function MessageBubble({
                   </View>
                 ) : (
                   <Text
+                    onPress={() => isPrivacyMode && setPrivacyRevealed(false)}
                     style={[
                       styles.messageText,
                       isOwn ? styles.ownMessageText : styles.otherMessageText,

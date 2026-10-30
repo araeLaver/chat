@@ -14,6 +14,8 @@ import {
   QrCode2,
   Search,
   Star,
+  VisibilityOff,
+  CameraAlt,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -75,6 +77,9 @@ interface ChatRoomHeaderProps {
   onInviteClick?: () => void;
   onSearchClick?: () => void;
   onStarredVaultClick?: () => void;
+  isPrivacyMode?: boolean;
+  onTogglePrivacyMode?: () => void;
+  onSnapshotClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -92,6 +97,9 @@ export function ChatRoomHeader({
   onInviteClick,
   onSearchClick,
   onStarredVaultClick,
+  isPrivacyMode,
+  onTogglePrivacyMode,
+  onSnapshotClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -253,6 +261,34 @@ export function ChatRoomHeader({
           sx={{ color: '#FEE500', bgcolor: 'rgba(254, 229, 0, 0.1)', '&:hover': { bgcolor: 'rgba(254, 229, 0, 0.25)' } }}
         >
           <QrCode2 fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 1초 안심 대화 캡처 & 자동 모자이크 버튼 */}
+      {onSnapshotClick && (
+        <IconButton
+          size="small"
+          onClick={onSnapshotClick}
+          title="1초 안심 대화 캡처 & 개인정보 자동 모자이크"
+          sx={{ color: '#38BDF8', bgcolor: 'rgba(56, 189, 248, 0.12)', '&:hover': { bgcolor: 'rgba(56, 189, 248, 0.25)' } }}
+        >
+          <CameraAlt fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 프라이버시 실드 (쇼울더 서핑 방지 블러 모드 - Alt+B) */}
+      {onTogglePrivacyMode && (
+        <IconButton
+          size="small"
+          onClick={onTogglePrivacyMode}
+          title="프라이버시 실드 (주변 시선 차단 블러 모드 - Alt+B)"
+          sx={{
+            color: isPrivacyMode ? '#fff' : '#10B981',
+            bgcolor: isPrivacyMode ? '#10B981' : 'rgba(16, 185, 129, 0.12)',
+            '&:hover': { bgcolor: isPrivacyMode ? '#059669' : 'rgba(16, 185, 129, 0.25)' },
+          }}
+        >
+          <VisibilityOff fontSize="small" />
         </IconButton>
       )}
 

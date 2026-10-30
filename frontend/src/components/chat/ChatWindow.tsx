@@ -14,6 +14,7 @@ import { GlobalSearchModal } from './GlobalSearchModal';
 import { PinnedDashboard } from './PinnedDashboard';
 import { StarredMessagesModal } from './StarredMessagesModal';
 import { SmartReplyBar } from './SmartReplyBar';
+import { ChatSnapshotModal } from './ChatSnapshotModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -47,6 +48,21 @@ export function ChatWindow() {
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isStarredVaultOpen, setIsStarredVaultOpen] = useState(false);
+  const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
+  const [isPrivacyMode, setIsPrivacyMode] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setIsPrivacyMode((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const handleScrollToMessage = (messageId: number) => {
     const el = document.getElementById(`message-${messageId}`);
@@ -127,7 +143,33 @@ export function ChatWindow() {
         onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
         onSearchClick={() => setIsSearchOpen(true)}
         onStarredVaultClick={() => setIsStarredVaultOpen(true)}
+        isPrivacyMode={isPrivacyMode}
+        onTogglePrivacyMode={() => setIsPrivacyMode(!isPrivacyMode)}
+        onSnapshotClick={() => setIsSnapshotOpen(true)}
       />
+
+      {/* 프라이버시 실드 활성 안내 배너 */}
+      {isPrivacyMode && (
+        <Box
+          sx={{
+            py: 0.6,
+            px: 2,
+            bgcolor: '#065F46',
+            color: '#ECFDF5',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            zIndex: 8,
+          }}
+        >
+          <span>🕶️ 프라이버시 실드 작동 중 (주변 시선 차단)</span>
+          <span>•</span>
+          <span>마우스를 올린 말풍선만 선명하게 표시됩니다 (Alt+B 단축키로 즉시 해제)</span>
+        </Box>
+      )}
 
       {/* 스마트 멀티 핀보드 대시보드 */}
       <PinnedDashboard
@@ -166,7 +208,21 @@ export function ChatWindow() {
       )}
 
       {/* 메시지 목록 */}
-      <Box sx={{ flex: 1, overflow: 'hidden' }}>
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'hidden',
+          ...(isPrivacyMode && {
+            '& [id^="message-"] .MuiPaper-root': {
+              filter: 'blur(6px)',
+              transition: 'filter 0.18s ease',
+            },
+            '& [id^="message-"]:hover .MuiPaper-root': {
+              filter: 'none',
+            },
+          }),
+        }}
+      >
         <MessageList
           messages={messages}
           roomId={roomId}
@@ -251,6 +307,14 @@ export function ChatWindow() {
         open={isStarredVaultOpen}
         onClose={() => setIsStarredVaultOpen(false)}
         onJumpToMessage={handleScrollToMessage}
+      />
+
+      {/* 1초 안심 대화 캡처 & 개인정보 자동 모자이크 모달 */}
+      <ChatSnapshotModal
+        open={isSnapshotOpen}
+        onClose={() => setIsSnapshotOpen(false)}
+        roomName={title || '채팅방'}
+        messages={messages}
       />
     </Box>
   );
