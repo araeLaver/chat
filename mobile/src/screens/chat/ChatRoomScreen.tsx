@@ -10,6 +10,8 @@ import {
   FlatList,
   ActivityIndicator,
   Alert,
+  Modal,
+  TextInput,
 } from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import type {ChatStackParamList} from '../../navigation';
@@ -29,7 +31,13 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const {roomId, roomName} = route.params as any;
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [isCatchUpVisible, setIsCatchUpVisible] = useState(false);
-  const [filterTag, setFilterTag] = useState<'ALL' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
+  const [isCloudDrawerVisible, setIsCloudDrawerVisible] = useState(false);
+  const [cloudMemoInput, setCloudMemoInput] = useState('');
+  const [cloudItems, setCloudItems] = useState<Array<{id: string; text: string; tag: string}>>([
+    {id: 'init-1', text: '자주 쓰는 정산 계좌: 토스뱅크 1000-1234-5678', tag: '💳 계좌'},
+    {id: 'init-2', text: '팀 주간 회의 안건 체크리스트 정리', tag: '✅ 할일'},
+  ]);
+  const [filterTag, setFilterTag] = useState<'ALL' | 'MENTION' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
   const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const flatListRef = useRef<FlatList>(null);
@@ -39,11 +47,17 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const {sendMessage, joinRoom, leaveRoom, sendTyping} =
     useWebSocket();
 
-  // Navigation Header Right: 프라이버시 실드 + 3초 캐치업 버튼
+  // Navigation Header Right: 내서랍 + 프라이버시 실드 + 3초 캐치업 버튼
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <TouchableOpacity
+            style={styles.headerCatchUpButton}
+            onPress={() => setIsCloudDrawerVisible(true)}
+            activeOpacity={0.7}>
+            <Text style={styles.headerCatchUpText}>☁️ 내서랍</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[
               styles.headerCatchUpButton,
@@ -101,6 +115,17 @@ export function ChatRoomScreen({route, navigation}: Props) {
     if (filterTag === 'ALL') return roomMessages;
 
     return roomMessages.filter(msg => {
+      if (filterTag === 'MENTION') {
+        const text = (msg.content || '').toLowerCase();
+        const uname = (user?.username || '').toLowerCase();
+        return (
+          text.includes('@전체') ||
+          text.includes('@all') ||
+          text.includes('@here') ||
+          (Boolean(uname) && text.includes(`@${uname}`)) ||
+          msg.replyToSender === user?.username
+        );
+      }
       if (filterTag === 'LINK') {
         return Boolean(msg.content?.match(/https?:\/\/[^\s]+/i));
       }
@@ -217,12 +242,28 @@ export function ChatRoomScreen({route, navigation}: Props) {
     Alert.alert('상단 고정 완료', '채팅방 상단 스마트 핀보드에 공지로 고정되었습니다.');
   };
 
+  const handleClipToCloud = async (targetMsg: ChatMessage) => {
+    const clipText = `[${targetMsg.sender}] ${targetMsg.content}`;
+    setCloudItems(prev => [
+      {id: `clip-${Date.now()}`, text: clipText, tag: '📌 대화클립'},
+      ...prev,
+    ]);
+    if (targetMsg.id) {
+      await roomsApi.toggleStar(targetMsg.id, String(roomId), clipText).catch(() => {});
+    }
+    Alert.alert('☁️ 서랍 보관 완료', '나만의 클라우드 서랍(내서랍)에 클리핑되었습니다.');
+  };
+
   const handleMessageLongPress = useCallback(
     (message: ChatMessage) => {
-      // 내 메시지인 경우: 공지 고정 + 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
+      // 내 메시지인 경우: 서랍 보관 + 공지 고정 + 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
       if (message.sender === user?.username) {
         Alert.alert('내 메시지 관리', message.content, [
           {text: '취소', style: 'cancel'},
+          {
+            text: '☁️ 나만의 클라우드 서랍에 보관',
+            onPress: () => handleClipToCloud(message),
+          },
           {
             text: '📌 상단 핀보드 공지 고정',
             onPress: () => handlePinMessage(message),
@@ -236,12 +277,16 @@ export function ChatRoomScreen({route, navigation}: Props) {
         return;
       }
 
-      // 상대방 메시지인 경우: 공지 고정 또는 신고하기
+      // 상대방 메시지인 경우: 서랍 보관 + 공지 고정 또는 신고하기
       Alert.alert(
         '메시지 옵션',
         `발신자: ${message.sender}`,
         [
           {text: '취소', style: 'cancel'},
+          {
+            text: '☁️ 나만의 클라우드 서랍에 보관',
+            onPress: () => handleClipToCloud(message),
+          },
           {
             text: '📌 상단 핀보드 공지 고정',
             onPress: () => handlePinMessage(message),
@@ -346,6 +391,11 @@ export function ChatRoomScreen({route, navigation}: Props) {
             <Text style={[styles.filterChipText, filterTag === 'ALL' && styles.filterChipTextActive]}>전체</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'MENTION' && styles.filterChipActive]}
+            onPress={() => setFilterTag('MENTION')}>
+            <Text style={[styles.filterChipText, filterTag === 'MENTION' && styles.filterChipTextActive]}>@ 멘션</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={[styles.filterChip, filterTag === 'LINK' && styles.filterChipActive]}
             onPress={() => setFilterTag('LINK')}>
             <Text style={[styles.filterChipText, filterTag === 'LINK' && styles.filterChipTextActive]}>🔗 링크</Text>
@@ -430,6 +480,66 @@ export function ChatRoomScreen({route, navigation}: Props) {
         roomId={roomId}
         roomName={roomName || '대화방'}
       />
+
+      {/* 나만의 클라우드 서랍 (나와의 채팅 1초 퀵 메모 & 공유 모달) */}
+      <Modal
+        visible={isCloudDrawerVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsCloudDrawerVisible(false)}>
+        <View style={styles.cloudModalOverlay}>
+          <View style={styles.cloudModalContainer}>
+            <View style={styles.cloudModalHeader}>
+              <Text style={styles.cloudModalTitle}>☁️ 나만의 클라우드 서랍 (나와의 채팅)</Text>
+              <TouchableOpacity onPress={() => setIsCloudDrawerVisible(false)}>
+                <Text style={styles.cloudModalClose}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.cloudInputRow}>
+              <TextInput
+                style={styles.cloudTextInput}
+                value={cloudMemoInput}
+                onChangeText={setCloudMemoInput}
+                placeholder="빠른 메모, 계좌번호, 링크, 할일 입력..."
+                placeholderTextColor="#94A3B8"
+              />
+              <TouchableOpacity
+                style={styles.cloudSaveBtn}
+                onPress={() => {
+                  const trimmed = cloudMemoInput.trim();
+                  if (!trimmed) return;
+                  const tag = /https?:\/\//i.test(trimmed)
+                    ? '🔗 링크'
+                    : /\d{3,6}-\d+/.test(trimmed)
+                    ? '💳 계좌'
+                    : '📝 메모';
+                  setCloudItems(prev => [{id: `memo-${Date.now()}`, text: trimmed, tag}, ...prev]);
+                  setCloudMemoInput('');
+                }}>
+                <Text style={styles.cloudSaveBtnText}>+ 보관</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.cloudList}>
+              {cloudItems.map(item => (
+                <View key={item.id} style={styles.cloudItemCard}>
+                  <View style={styles.cloudItemTop}>
+                    <Text style={styles.cloudItemTag}>{item.tag}</Text>
+                    <TouchableOpacity
+                      style={styles.cloudShareBtn}
+                      onPress={() => {
+                        handleSend(item.text);
+                        setIsCloudDrawerVisible(false);
+                      }}>
+                      <Text style={styles.cloudShareBtnText}>📤 이 방에 전송</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.cloudItemText}>{item.text}</Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -547,6 +657,109 @@ const styles = StyleSheet.create({
   smartReplyText: {
     fontSize: 12,
     fontWeight: '600',
+    color: '#1E293B',
+  },
+  cloudModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  cloudModalContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '78%',
+    paddingBottom: 24,
+  },
+  cloudModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  cloudModalTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  cloudModalClose: {
+    color: '#94A3B8',
+    fontSize: 16,
+    fontWeight: '700',
+    paddingHorizontal: 6,
+  },
+  cloudInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    gap: 8,
+  },
+  cloudTextInput: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  cloudSaveBtn: {
+    backgroundColor: '#0284C7',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  cloudSaveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  cloudList: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+  },
+  cloudItemCard: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderLeftWidth: 4,
+    borderLeftColor: '#0284C7',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 10,
+  },
+  cloudItemTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  cloudItemTag: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0284C7',
+  },
+  cloudShareBtn: {
+    backgroundColor: 'rgba(2, 132, 199, 0.12)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  cloudShareBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0284C7',
+  },
+  cloudItemText: {
+    fontSize: 13,
     color: '#1E293B',
   },
 });

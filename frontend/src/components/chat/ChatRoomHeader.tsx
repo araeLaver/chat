@@ -2,6 +2,7 @@ import {
   Box,
   Typography,
   IconButton,
+  Badge,
   keyframes,
 } from '@mui/material';
 import {
@@ -16,6 +17,8 @@ import {
   Star,
   VisibilityOff,
   CameraAlt,
+  CloudDone,
+  AlternateEmail,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -80,6 +83,9 @@ interface ChatRoomHeaderProps {
   isPrivacyMode?: boolean;
   onTogglePrivacyMode?: () => void;
   onSnapshotClick?: () => void;
+  onCloudDrawerClick?: () => void;
+  onMentionCenterClick?: () => void;
+  mentionActionCount?: number;
 }
 
 export function ChatRoomHeader({
@@ -100,6 +106,9 @@ export function ChatRoomHeader({
   isPrivacyMode,
   onTogglePrivacyMode,
   onSnapshotClick,
+  onCloudDrawerClick,
+  onMentionCenterClick,
+  mentionActionCount = 0,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -289,6 +298,37 @@ export function ChatRoomHeader({
           }}
         >
           <VisibilityOff fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 스마트 @멘션 & 미결 액션 인박스 버튼 */}
+      {onMentionCenterClick && (
+        <IconButton
+          size="small"
+          onClick={onMentionCenterClick}
+          title="스마트 @멘션 & 미결 액션 인박스 (나를 호출한 메시지 / 투표 / 정산)"
+          sx={{ color: '#F43F5E', bgcolor: 'rgba(244, 63, 94, 0.12)', '&:hover': { bgcolor: 'rgba(244, 63, 94, 0.25)' } }}
+        >
+          <Badge
+            badgeContent={mentionActionCount}
+            color="error"
+            max={99}
+            sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
+          >
+            <AlternateEmail fontSize="small" />
+          </Badge>
+        </IconButton>
+      )}
+
+      {/* 1초 나만의 클라우드 서랍 (나와의 채팅 - Alt+M) */}
+      {onCloudDrawerClick && (
+        <IconButton
+          size="small"
+          onClick={onCloudDrawerClick}
+          title="나만의 클라우드 서랍 (나와의 채팅 1초 퀵 메모 & 공유 - Alt+M)"
+          sx={{ color: '#0EA5E9', bgcolor: 'rgba(14, 165, 233, 0.12)', '&:hover': { bgcolor: 'rgba(14, 165, 233, 0.25)' } }}
+        >
+          <CloudDone fontSize="small" />
         </IconButton>
       )}
 

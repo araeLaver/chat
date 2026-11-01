@@ -39,6 +39,8 @@ import { P2PFileCard } from './P2PFileCard';
 import { VoiceBubble } from './VoiceBubble';
 import { MarkdownContent } from './MarkdownContent';
 import { RichLinkPreview } from './RichLinkPreview';
+import { addClipToCloudVault, detectCloudCategory } from './PersonalCloudDrawer';
+import { isMentioningUser } from './MentionActionModal';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -121,9 +123,17 @@ export function MessageItem({
   const handleToggleStar = async () => {
     const nextStarred = !isStarred;
     setIsStarred(nextStarred);
+    if (nextStarred) {
+      addClipToCloudVault({
+        content: displayContent,
+        category: detectCloudCategory(displayContent) === 'MEMO' ? 'CLIP' : detectCloudCategory(displayContent),
+        sourceSender: message.sender,
+        messageId: message.id,
+      });
+    }
     showSuccess(
       nextStarred
-        ? '⭐ 나만의 별표 금고에 보관되었습니다.'
+        ? '⭐ 별표 금고 및 나만의 클라우드 서랍(Alt+M)에 보관되었습니다.'
         : '별표 금고에서 제거되었습니다.'
     );
     if (message.id) {
@@ -322,9 +332,24 @@ export function MessageItem({
       >
         {/* 발신자 이름 - 그룹의 첫 메시지에만 표시 */}
         {!isOwnMessage && showSenderName && (
-          <Typography variant="caption" color="primary.main" fontWeight={600} sx={{ ml: 1, mb: 0.5 }}>
-            {message.sender}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, ml: 1, mb: 0.5 }}>
+            <Typography variant="caption" color="primary.main" fontWeight={600}>
+              {message.sender}
+            </Typography>
+            {isMentioningUser(message, user?.username) && (
+              <Chip
+                label="@ 나를 호출"
+                size="small"
+                sx={{
+                  height: 17,
+                  fontSize: '0.62rem',
+                  fontWeight: 800,
+                  bgcolor: 'rgba(225, 29, 72, 0.16)',
+                  color: '#E11D48',
+                }}
+              />
+            )}
+          </Box>
         )}
 
         {/* 답장 표시 */}

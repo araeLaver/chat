@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import { Chat as ChatIcon } from '@mui/icons-material';
 import { useRoomStore } from '../../stores/roomStore';
@@ -15,6 +15,8 @@ import { PinnedDashboard } from './PinnedDashboard';
 import { StarredMessagesModal } from './StarredMessagesModal';
 import { SmartReplyBar } from './SmartReplyBar';
 import { ChatSnapshotModal } from './ChatSnapshotModal';
+import { PersonalCloudDrawer } from './PersonalCloudDrawer';
+import { MentionActionModal, isMentioningUser, classifyActionItem } from './MentionActionModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -49,6 +51,8 @@ export function ChatWindow() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isStarredVaultOpen, setIsStarredVaultOpen] = useState(false);
   const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
+  const [isCloudDrawerOpen, setIsCloudDrawerOpen] = useState(false);
+  const [isMentionCenterOpen, setIsMentionCenterOpen] = useState(false);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
 
   useEffect(() => {
@@ -56,6 +60,9 @@ export function ChatWindow() {
       if (e.altKey && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         setIsPrivacyMode((prev) => !prev);
+      } else if (e.altKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        setIsCloudDrawerOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -86,6 +93,16 @@ export function ChatWindow() {
   }, []);
 
   const currentUser = useAuthStore((s) => s.user);
+
+  const mentionActionCount = useMemo(() => {
+    let count = 0;
+    for (const m of messages) {
+      if (isMentioningUser(m, currentUser?.username) || classifyActionItem(m)) {
+        count++;
+      }
+    }
+    return count;
+  }, [messages, currentUser?.username]);
 
   const handleStartCall = (callType: 'VOICE' | 'VIDEO') => {
     if (!roomId) return;
@@ -146,6 +163,9 @@ export function ChatWindow() {
         isPrivacyMode={isPrivacyMode}
         onTogglePrivacyMode={() => setIsPrivacyMode(!isPrivacyMode)}
         onSnapshotClick={() => setIsSnapshotOpen(true)}
+        onCloudDrawerClick={() => setIsCloudDrawerOpen(true)}
+        onMentionCenterClick={() => setIsMentionCenterOpen(true)}
+        mentionActionCount={mentionActionCount}
       />
 
       {/* 프라이버시 실드 활성 안내 배너 */}
@@ -315,6 +335,24 @@ export function ChatWindow() {
         onClose={() => setIsSnapshotOpen(false)}
         roomName={title || '채팅방'}
         messages={messages}
+      />
+
+      {/* 1초 나만의 클라우드 서랍 (나와의 채팅 - Alt+M) */}
+      <PersonalCloudDrawer
+        open={isCloudDrawerOpen}
+        onClose={() => setIsCloudDrawerOpen(false)}
+        onSendToCurrentRoom={(content) => sendMessage(content)}
+        onJumpToMessage={handleScrollToMessage}
+      />
+
+      {/* 스마트 @멘션 & 미결 액션 인박스 모달 */}
+      <MentionActionModal
+        open={isMentionCenterOpen}
+        onClose={() => setIsMentionCenterOpen(false)}
+        messages={messages}
+        currentUsername={currentUser?.username}
+        onJumpToMessage={handleScrollToMessage}
+        onQuickReply={(replyText) => sendMessage(replyText)}
       />
     </Box>
   );
