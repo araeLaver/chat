@@ -36,6 +36,7 @@ import {
 import { CreateActionModal } from './CreateActionModal';
 import { VoiceRecorder } from './VoiceRecorder';
 import { QuickSketchModal } from './QuickSketchModal';
+import { SlashCommandPalette, type SlashSnippet } from './SlashCommandPalette';
 import { webrtcTransferManager } from '../../utils/webrtcFileTransfer';
 
 interface MessageInputProps {
@@ -87,6 +88,24 @@ export function MessageInput({
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [forceSlashOpen, setForceSlashOpen] = useState(false);
+
+  const showSlashPalette = forceSlashOpen || message.trimStart().startsWith('/');
+
+  const handleSelectSlashSnippet = (snippet: SlashSnippet) => {
+    setForceSlashOpen(false);
+    if (snippet.actionType === 'OPEN_ACTION_MODAL') {
+      setMessage('');
+      setActionModalOpen(true);
+      return;
+    }
+    if (snippet.actionType === 'OPEN_SKETCH_MODAL') {
+      setMessage('');
+      setSketchModalOpen(true);
+      return;
+    }
+    setMessage(snippet.text);
+  };
 
   const handleVoiceSend = (file: File) => {
     setIsRecordingVoice(false);
@@ -247,6 +266,18 @@ export function MessageInput({
         )}
       </Box>
 
+      {/* 1초 슬래시(/) 단축어 & 상용구 스니펫 팔레트 */}
+      {showSlashPalette && (
+        <SlashCommandPalette
+          query={message.trimStart().startsWith('/') ? message.trimStart() : '/'}
+          onSelectSnippet={handleSelectSlashSnippet}
+          onClose={() => {
+            setForceSlashOpen(false);
+            if (message.trim() === '/') setMessage('');
+          }}
+        />
+      )}
+
       {/* 입력 영역 */}
       {isRecordingVoice ? (
         <VoiceRecorder
@@ -287,6 +318,18 @@ export function MessageInput({
               sx={{ color: '#38BDF8' }}
             >
               <Brush />
+            </IconButton>
+          </Tooltip>
+
+          {/* 1초 슬래시(/) 단축어 & 상용구 스니펫 버튼 */}
+          <Tooltip title="⚡ 1초 슬래시(/) 단축어 & 상용구 스니펫 (/계좌, /회의, /투표 등)">
+            <IconButton
+              onClick={() => setForceSlashOpen((prev) => !prev)}
+              disabled={disabled}
+              size="small"
+              sx={{ color: showSlashPalette ? '#0284C7' : '#F59E0B' }}
+            >
+              <FlashOn />
             </IconButton>
           </Tooltip>
 

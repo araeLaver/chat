@@ -19,6 +19,7 @@ import {
   CameraAlt,
   CloudDone,
   AlternateEmail,
+  NightsStay,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -86,6 +87,8 @@ interface ChatRoomHeaderProps {
   onCloudDrawerClick?: () => void;
   onMentionCenterClick?: () => void;
   mentionActionCount?: number;
+  isFocusMode?: boolean;
+  onFocusModeClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -109,6 +112,8 @@ export function ChatRoomHeader({
   onCloudDrawerClick,
   onMentionCenterClick,
   mentionActionCount = 0,
+  isFocusMode,
+  onFocusModeClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -298,6 +303,22 @@ export function ChatRoomHeader({
           }}
         >
           <VisibilityOff fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 스마트 딥포커스 & 부재중 자동 응답기 버튼 (Alt+D) */}
+      {onFocusModeClick && (
+        <IconButton
+          size="small"
+          onClick={onFocusModeClick}
+          title="스마트 딥포커스 & 부재중 자동 응답기 (Alt+D)"
+          sx={{
+            color: isFocusMode ? '#fff' : '#A78BFA',
+            bgcolor: isFocusMode ? '#6D28D9' : 'rgba(167, 139, 250, 0.14)',
+            '&:hover': { bgcolor: isFocusMode ? '#5B21B6' : 'rgba(167, 139, 250, 0.28)' },
+          }}
+        >
+          <NightsStay fontSize="small" />
         </IconButton>
       )}
 

@@ -3,11 +3,35 @@ import {
   View,
   TextInput,
   TouchableOpacity,
+  ScrollView,
   StyleSheet,
   Alert,
   Platform,
 } from 'react-native';
 import {Text} from 'react-native';
+
+const MOBILE_SLASH_SNIPPETS = [
+  {
+    cmd: '/계좌',
+    label: '💳 정산계좌',
+    text: '💳 정산 계좌 안내드립니다: 토스뱅크 1000-1234-5678 (확인 후 송금 부탁드립니다 🙏)',
+  },
+  {
+    cmd: '/회의',
+    label: '📅 회의호출',
+    text: '📅 [회의 안내] 잠시 후 주간 싱크 미팅을 시작합니다. 모두 입장 부탁드립니다!',
+  },
+  {
+    cmd: '/공지',
+    label: '📢 필독공지',
+    text: '📢 [필독 공지] 주요 안내 사항을 공유드립니다:\n1. ',
+  },
+  {
+    cmd: '/퇴근',
+    label: '🙌 퇴근인사',
+    text: '🙌 오늘 업무 마무리하고 먼저 퇴근해보겠습니다. 다들 고생 많으셨습니다!',
+  },
+];
 
 interface MessageInputProps {
   onSend: (content: string, options?: { isSilent?: boolean; scheduledAt?: string }) => void;
@@ -22,6 +46,7 @@ export function MessageInput({
 }: MessageInputProps) {
   const [text, setText] = useState('');
   const [isSilentMode, setIsSilentMode] = useState(false);
+  const [showSlashBar, setShowSlashBar] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
 
@@ -103,6 +128,25 @@ export function MessageInput({
 
   return (
     <View style={styles.outerContainer}>
+      {(showSlashBar || text.trimStart().startsWith('/')) && (
+        <View style={styles.slashBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slashScroll}>
+            <Text style={styles.slashTitle}>⚡ /단축어</Text>
+            {MOBILE_SLASH_SNIPPETS.map(item => (
+              <TouchableOpacity
+                key={item.cmd}
+                style={styles.slashChip}
+                onPress={() => {
+                  setText(item.text);
+                  setShowSlashBar(false);
+                }}>
+                <Text style={styles.slashChipText}>{item.cmd} {item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       {isSilentMode && (
         <View style={styles.modeBadge}>
           <Text style={styles.modeBadgeText}>🔇 무소음 전송 모드 활성화됨</Text>
@@ -113,6 +157,11 @@ export function MessageInput({
       )}
 
       <View style={styles.container}>
+        <TouchableOpacity
+          style={[styles.slashToggleBtn, (showSlashBar || text.trimStart().startsWith('/')) && styles.slashToggleBtnActive]}
+          onPress={() => setShowSlashBar(prev => !prev)}>
+          <Text style={styles.slashToggleText}>⚡/</Text>
+        </TouchableOpacity>
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
@@ -197,5 +246,52 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     color: '#FFFFFF',
+  },
+  slashBar: {
+    backgroundColor: '#F8FAFC',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingVertical: 6,
+  },
+  slashScroll: {
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    gap: 6,
+  },
+  slashTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0284C7',
+    marginRight: 4,
+  },
+  slashChip: {
+    backgroundColor: 'rgba(2, 132, 199, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(2, 132, 199, 0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  slashChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0369A1',
+  },
+  slashToggleBtn: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginRight: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  slashToggleBtnActive: {
+    backgroundColor: '#E0F2FE',
+  },
+  slashToggleText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0284C7',
   },
 });

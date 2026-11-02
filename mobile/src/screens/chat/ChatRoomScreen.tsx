@@ -40,6 +40,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const [filterTag, setFilterTag] = useState<'ALL' | 'MENTION' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
   const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
+  const [isFocusMode, setIsFocusMode] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   const {messages, typingUsers, addMessage, setMessages} = useChatStore();
@@ -47,11 +48,26 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const {sendMessage, joinRoom, leaveRoom, sendTyping} =
     useWebSocket();
 
-  // Navigation Header Right: 내서랍 + 프라이버시 실드 + 3초 캐치업 버튼
+  // Navigation Header Right: 집중모드 + 내서랍 + 프라이버시 실드 + 3초 캐치업 버튼
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <TouchableOpacity
+            style={[
+              styles.headerCatchUpButton,
+              isFocusMode && {backgroundColor: '#6D28D9', borderColor: '#6D28D9'},
+            ]}
+            onPress={() => setIsFocusMode(prev => !prev)}
+            activeOpacity={0.7}>
+            <Text
+              style={[
+                styles.headerCatchUpText,
+                isFocusMode && {color: '#FFFFFF'},
+              ]}>
+              {isFocusMode ? '🌙 집중ON' : '🌙 집중'}
+            </Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerCatchUpButton}
             onPress={() => setIsCloudDrawerVisible(true)}
@@ -82,7 +98,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
         </View>
       ),
     });
-  }, [navigation, isPrivacyMode]);
+  }, [navigation, isPrivacyMode, isFocusMode]);
 
   const roomMessages = messages.get(roomId) || [];
   const roomTypingUsers = typingUsers.get(roomId) || [];
@@ -423,6 +439,18 @@ export function ChatRoomScreen({route, navigation}: Props) {
         </ScrollView>
       </View>
 
+      {/* 스마트 딥포커스(집중 모드) 활성 배너 */}
+      {isFocusMode && (
+        <View style={styles.focusBanner}>
+          <Text style={styles.focusBannerText} numberOfLines={1}>
+            🌙 딥포커스 집중모드 가동 중 • 🤖 멘션/질문 시 부재중 자동 응답 ON
+          </Text>
+          <TouchableOpacity onPress={() => setIsFocusMode(false)}>
+            <Text style={styles.focusBannerClose}>해제</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* 상단 스마트 멀티 핀보드 배너 */}
       {pinnedBannerNote && (
         <View style={styles.pinnedBanner}>
@@ -628,6 +656,29 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#92400E',
     paddingHorizontal: 6,
+  },
+  focusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#4C1D95',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  focusBannerText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#F5F3FF',
+  },
+  focusBannerClose: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#DDD6FE',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 6,
   },
   smartReplyBar: {
     backgroundColor: '#FFFFFF',

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import { Chat as ChatIcon } from '@mui/icons-material';
 import { useRoomStore } from '../../stores/roomStore';
@@ -17,6 +17,7 @@ import { SmartReplyBar } from './SmartReplyBar';
 import { ChatSnapshotModal } from './ChatSnapshotModal';
 import { PersonalCloudDrawer } from './PersonalCloudDrawer';
 import { MentionActionModal, isMentioningUser, classifyActionItem } from './MentionActionModal';
+import { FocusModeModal, type FocusModeState } from './FocusModeModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -53,6 +54,16 @@ export function ChatWindow() {
   const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
   const [isCloudDrawerOpen, setIsCloudDrawerOpen] = useState(false);
   const [isMentionCenterOpen, setIsMentionCenterOpen] = useState(false);
+  const [isFocusModalOpen, setIsFocusModalOpen] = useState(false);
+  const [focusState, setFocusState] = useState<FocusModeState>({
+    isActive: false,
+    statusLabel: '🔥 25분 뽀모도로 집중',
+    autoReplyEnabled: true,
+    autoReplyMessage: '현재 집중 업무 중입니다. 급한 용무는 멘션 남겨주시면 종료 후 즉시 회신드리겠습니다! 🔥',
+    endTimeMs: null,
+  });
+  const [focusRemainingText, setFocusRemainingText] = useState<string>('');
+  const autoRepliedRoomsRef = useRef<Set<string>>(new Set());
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
 
   useEffect(() => {
@@ -63,6 +74,9 @@ export function ChatWindow() {
       } else if (e.altKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
         setIsCloudDrawerOpen((prev) => !prev);
+      } else if (e.altKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setIsFocusModalOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -70,6 +84,27 @@ export function ChatWindow() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!focusState.isActive || !focusState.endTimeMs) {
+      setFocusRemainingText('');
+      return;
+    }
+    const updateTimer = () => {
+      const diff = focusState.endTimeMs! - Date.now();
+      if (diff <= 0) {
+        setFocusState((prev) => ({ ...prev, isActive: false, endTimeMs: null }));
+        setFocusRemainingText('');
+        return;
+      }
+      const mins = Math.floor(diff / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      setFocusRemainingText(`${mins}분 ${secs < 10 ? '0' : ''}${secs}초 남음`);
+    };
+    updateTimer();
+    const timerId = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(timerId);
+  }, [focusState.isActive, focusState.endTimeMs]);
 
   const handleScrollToMessage = (messageId: number) => {
     const el = document.getElementById(`message-${messageId}`);
@@ -93,6 +128,31 @@ export function ChatWindow() {
   }, []);
 
   const currentUser = useAuthStore((s) => s.user);
+
+  // 스마트 딥포커스 부재중 자동 응답기 (방당 1회 쿨다운)
+  useEffect(() => {
+    if (!focusState.isActive || !focusState.autoReplyEnabled || !roomId || messages.length === 0) {
+      return;
+    }
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.sender === currentUser?.username || (lastMsg.content || '').startsWith('[🤖 자동 응답]')) {
+      return;
+    }
+    const key = `${roomId}:${lastMsg.id || lastMsg.timestamp}`;
+    if (autoRepliedRoomsRef.current.has(String(roomId)) || autoRepliedRoomsRef.current.has(key)) {
+      return;
+    }
+    const isUrgentOrMention =
+      isMentioningUser(lastMsg, currentUser?.username) ||
+      /[?？]|언제|어디|가능|확인|급해|연락/.test(lastMsg.content || '');
+    if (isUrgentOrMention) {
+      autoRepliedRoomsRef.current.add(String(roomId));
+      autoRepliedRoomsRef.current.add(key);
+      sendMessage(`[🤖 자동 응답 | ${focusState.statusLabel}] ${focusState.autoReplyMessage}`, {
+        isSilent: true,
+      });
+    }
+  }, [messages, focusState, roomId, currentUser?.username, sendMessage]);
 
   const mentionActionCount = useMemo(() => {
     let count = 0;
@@ -166,7 +226,53 @@ export function ChatWindow() {
         onCloudDrawerClick={() => setIsCloudDrawerOpen(true)}
         onMentionCenterClick={() => setIsMentionCenterOpen(true)}
         mentionActionCount={mentionActionCount}
+        isFocusMode={focusState.isActive}
+        onFocusModeClick={() => setIsFocusModalOpen(true)}
       />
+
+      {/* 스마트 딥포커스(집중 모드) 활성 배너 */}
+      {focusState.isActive && (
+        <Box
+          sx={{
+            py: 0.65,
+            px: 2,
+            bgcolor: '#4C1D95',
+            color: '#F5F3FF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1.25,
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            zIndex: 8,
+          }}
+        >
+          <span>{focusState.statusLabel} 가동 중</span>
+          {focusRemainingText && <span>• ⏳ {focusRemainingText}</span>}
+          <span>• {focusState.autoReplyEnabled ? '🤖 멘션/질문 자동 응답 ON' : '알림 무음'}</span>
+          <Box
+            component="span"
+            onClick={() =>
+              setFocusState((prev) => ({
+                ...prev,
+                isActive: false,
+                endTimeMs: null,
+              }))
+            }
+            sx={{
+              ml: 1,
+              px: 1,
+              py: 0.15,
+              borderRadius: 1,
+              bgcolor: 'rgba(255,255,255,0.18)',
+              cursor: 'pointer',
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.3)' },
+            }}
+          >
+            해제
+          </Box>
+        </Box>
+      )}
 
       {/* 프라이버시 실드 활성 안내 배너 */}
       {isPrivacyMode && (
@@ -353,6 +459,17 @@ export function ChatWindow() {
         currentUsername={currentUser?.username}
         onJumpToMessage={handleScrollToMessage}
         onQuickReply={(replyText) => sendMessage(replyText)}
+      />
+
+      {/* 스마트 딥포커스 & 부재중 자동 응답기 모달 (Alt+D) */}
+      <FocusModeModal
+        open={isFocusModalOpen}
+        onClose={() => setIsFocusModalOpen(false)}
+        focusState={focusState}
+        onUpdateFocusState={(next) => {
+          autoRepliedRoomsRef.current.clear();
+          setFocusState(next);
+        }}
       />
     </Box>
   );
