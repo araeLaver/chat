@@ -18,6 +18,7 @@ import { ChatSnapshotModal } from './ChatSnapshotModal';
 import { PersonalCloudDrawer } from './PersonalCloudDrawer';
 import { MentionActionModal, isMentioningUser, classifyActionItem } from './MentionActionModal';
 import { FocusModeModal, type FocusModeState } from './FocusModeModal';
+import { RoomVaultDrawer } from './RoomVaultDrawer';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -55,6 +56,7 @@ export function ChatWindow() {
   const [isCloudDrawerOpen, setIsCloudDrawerOpen] = useState(false);
   const [isMentionCenterOpen, setIsMentionCenterOpen] = useState(false);
   const [isFocusModalOpen, setIsFocusModalOpen] = useState(false);
+  const [isRoomVaultOpen, setIsRoomVaultOpen] = useState(false);
   const [focusState, setFocusState] = useState<FocusModeState>({
     isActive: false,
     statusLabel: '🔥 25분 뽀모도로 집중',
@@ -77,6 +79,9 @@ export function ChatWindow() {
       } else if (e.altKey && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         setIsFocusModalOpen((prev) => !prev);
+      } else if (e.altKey && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        setIsRoomVaultOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -228,6 +233,7 @@ export function ChatWindow() {
         mentionActionCount={mentionActionCount}
         isFocusMode={focusState.isActive}
         onFocusModeClick={() => setIsFocusModalOpen(true)}
+        onRoomVaultClick={() => setIsRoomVaultOpen(true)}
       />
 
       {/* 스마트 딥포커스(집중 모드) 활성 배너 */}
@@ -470,6 +476,15 @@ export function ChatWindow() {
           autoRepliedRoomsRef.current.clear();
           setFocusState(next);
         }}
+      />
+
+      {/* 무료 무제한 방 서랍 & 1초 회의록/백업 익스포터 (Alt+G) */}
+      <RoomVaultDrawer
+        open={isRoomVaultOpen}
+        onClose={() => setIsRoomVaultOpen(false)}
+        roomName={title || '채팅방'}
+        messages={messages}
+        onJumpToMessage={handleScrollToMessage}
       />
     </Box>
   );

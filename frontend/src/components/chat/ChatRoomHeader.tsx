@@ -20,6 +20,7 @@ import {
   CloudDone,
   AlternateEmail,
   NightsStay,
+  FolderSpecial,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -89,6 +90,7 @@ interface ChatRoomHeaderProps {
   mentionActionCount?: number;
   isFocusMode?: boolean;
   onFocusModeClick?: () => void;
+  onRoomVaultClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -114,6 +116,7 @@ export function ChatRoomHeader({
   mentionActionCount = 0,
   isFocusMode,
   onFocusModeClick,
+  onRoomVaultClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -350,6 +353,18 @@ export function ChatRoomHeader({
           sx={{ color: '#0EA5E9', bgcolor: 'rgba(14, 165, 233, 0.12)', '&:hover': { bgcolor: 'rgba(14, 165, 233, 0.25)' } }}
         >
           <CloudDone fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 무료 무제한 방 서랍 & 1초 회의록/백업 익스포터 (Alt+G) */}
+      {onRoomVaultClick && (
+        <IconButton
+          size="small"
+          onClick={onRoomVaultClick}
+          title="무료 무제한 방 서랍 (사진/파일/링크/코드 모아보기 & 마크다운 백업 - Alt+G)"
+          sx={{ color: '#F97316', bgcolor: 'rgba(249, 115, 22, 0.12)', '&:hover': { bgcolor: 'rgba(249, 115, 22, 0.25)' } }}
+        >
+          <FolderSpecial fontSize="small" />
         </IconButton>
       )}
 

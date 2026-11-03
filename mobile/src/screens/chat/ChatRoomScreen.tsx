@@ -12,6 +12,7 @@ import {
   Alert,
   Modal,
   TextInput,
+  Share,
 } from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import type {ChatStackParamList} from '../../navigation';
@@ -37,7 +38,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
     {id: 'init-1', text: '자주 쓰는 정산 계좌: 토스뱅크 1000-1234-5678', tag: '💳 계좌'},
     {id: 'init-2', text: '팀 주간 회의 안건 체크리스트 정리', tag: '✅ 할일'},
   ]);
-  const [filterTag, setFilterTag] = useState<'ALL' | 'MENTION' | 'LINK' | 'IMAGE' | 'FILE' | 'SMART' | 'ACTION'>('ALL');
+  const [filterTag, setFilterTag] = useState<'ALL' | 'MENTION' | 'LINK' | 'IMAGE' | 'FILE' | 'CODE' | 'SMART' | 'ACTION'>('ALL');
   const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
@@ -150,6 +151,9 @@ export function ChatRoomScreen({route, navigation}: Props) {
       }
       if (filterTag === 'FILE') {
         return msg.type === 'file' || (Boolean(msg.fileUrl) && !msg.mimeType?.startsWith('image/'));
+      }
+      if (filterTag === 'CODE') {
+        return Boolean((msg.content || '').includes('```'));
       }
       if (filterTag === 'ACTION') {
         const text = msg.content || '';
@@ -427,6 +431,11 @@ export function ChatRoomScreen({route, navigation}: Props) {
             <Text style={[styles.filterChipText, filterTag === 'FILE' && styles.filterChipTextActive]}>📁 파일</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.filterChip, filterTag === 'CODE' && styles.filterChipActive]}
+            onPress={() => setFilterTag('CODE')}>
+            <Text style={[styles.filterChipText, filterTag === 'CODE' && styles.filterChipTextActive]}>💻 코드</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={[styles.filterChip, filterTag === 'ACTION' && styles.filterChipActive]}
             onPress={() => setFilterTag('ACTION')}>
             <Text style={[styles.filterChipText, filterTag === 'ACTION' && styles.filterChipTextActive]}>📊 투표/정산</Text>
@@ -435,6 +444,22 @@ export function ChatRoomScreen({route, navigation}: Props) {
             style={[styles.filterChip, filterTag === 'SMART' && styles.filterChipActive]}
             onPress={() => setFilterTag('SMART')}>
             <Text style={[styles.filterChipText, filterTag === 'SMART' && styles.filterChipTextActive]}>⚡ 스마트</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, {borderColor: '#0284C7', backgroundColor: 'rgba(2, 132, 199, 0.1)'}]}
+            onPress={() => {
+              const mdLines = [
+                `# 📁 [${roomName || '대화방'}] 백업 및 회의록 아카이브`,
+                `- 총 메시지: ${roomMessages.length}건`,
+                '',
+                ...roomMessages.slice(-50).map(m => `- [${m.sender}]: ${m.content}`),
+              ];
+              Share.share({
+                title: `${roomName || '대화방'} 회의록 백업`,
+                message: mdLines.join('\n'),
+              }).catch(() => {});
+            }}>
+            <Text style={[styles.filterChipText, {color: '#0284C7', fontWeight: '800'}]}>📥 백업공유</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
