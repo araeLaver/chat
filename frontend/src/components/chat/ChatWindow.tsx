@@ -19,6 +19,8 @@ import { PersonalCloudDrawer } from './PersonalCloudDrawer';
 import { MentionActionModal, isMentioningUser, classifyActionItem } from './MentionActionModal';
 import { FocusModeModal, type FocusModeState } from './FocusModeModal';
 import { RoomVaultDrawer } from './RoomVaultDrawer';
+import { ReminderModal, loadReminders } from './ReminderModal';
+import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -57,6 +59,9 @@ export function ChatWindow() {
   const [isMentionCenterOpen, setIsMentionCenterOpen] = useState(false);
   const [isFocusModalOpen, setIsFocusModalOpen] = useState(false);
   const [isRoomVaultOpen, setIsRoomVaultOpen] = useState(false);
+  const [isRemindersOpen, setIsRemindersOpen] = useState(false);
+  const [isShortcutHubOpen, setIsShortcutHubOpen] = useState(false);
+  const [reminderCount, setReminderCount] = useState<number>(() => loadReminders().length);
   const [focusState, setFocusState] = useState<FocusModeState>({
     isActive: false,
     statusLabel: '🔥 25분 뽀모도로 집중',
@@ -82,12 +87,24 @@ export function ChatWindow() {
       } else if (e.altKey && e.key.toLowerCase() === 'g') {
         e.preventDefault();
         setIsRoomVaultOpen((prev) => !prev);
+      } else if (e.altKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        setIsRemindersOpen((prev) => !prev);
+      } else if (e.altKey && e.key === '/') {
+        e.preventDefault();
+        setIsShortcutHubOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
+  }, []);
+
+  useEffect(() => {
+    const syncReminders = () => setReminderCount(loadReminders().length);
+    window.addEventListener('beam:reminders-updated', syncReminders);
+    return () => window.removeEventListener('beam:reminders-updated', syncReminders);
   }, []);
 
   useEffect(() => {
@@ -234,6 +251,9 @@ export function ChatWindow() {
         isFocusMode={focusState.isActive}
         onFocusModeClick={() => setIsFocusModalOpen(true)}
         onRoomVaultClick={() => setIsRoomVaultOpen(true)}
+        onRemindersClick={() => setIsRemindersOpen(true)}
+        reminderCount={reminderCount}
+        onShortcutHubClick={() => setIsShortcutHubOpen(true)}
       />
 
       {/* 스마트 딥포커스(집중 모드) 활성 배너 */}
@@ -485,6 +505,27 @@ export function ChatWindow() {
         roomName={title || '채팅방'}
         messages={messages}
         onJumpToMessage={handleScrollToMessage}
+      />
+
+      {/* 스마트 메시지 스누즈 & 리마인더 센터 (Alt+R) */}
+      <ReminderModal
+        open={isRemindersOpen}
+        onClose={() => setIsRemindersOpen(false)}
+        currentRoomId={roomId}
+        onJumpToMessage={handleScrollToMessage}
+      />
+
+      {/* 파워유저 단축키 & 킬러 기능 커맨드 허브 (Alt+/) */}
+      <ShortcutHelpModal
+        open={isShortcutHubOpen}
+        onClose={() => setIsShortcutHubOpen(false)}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        onTogglePrivacy={() => setIsPrivacyMode((prev) => !prev)}
+        onOpenCloudDrawer={() => setIsCloudDrawerOpen(true)}
+        onOpenFocusMode={() => setIsFocusModalOpen(true)}
+        onOpenRoomVault={() => setIsRoomVaultOpen(true)}
+        onOpenReminders={() => setIsRemindersOpen(true)}
+        onOpenSnapshot={() => setIsSnapshotOpen(true)}
       />
     </Box>
   );

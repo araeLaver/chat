@@ -21,6 +21,8 @@ import {
   AlternateEmail,
   NightsStay,
   FolderSpecial,
+  Alarm,
+  Keyboard,
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
@@ -91,6 +93,9 @@ interface ChatRoomHeaderProps {
   isFocusMode?: boolean;
   onFocusModeClick?: () => void;
   onRoomVaultClick?: () => void;
+  onRemindersClick?: () => void;
+  reminderCount?: number;
+  onShortcutHubClick?: () => void;
 }
 
 export function ChatRoomHeader({
@@ -117,6 +122,9 @@ export function ChatRoomHeader({
   isFocusMode,
   onFocusModeClick,
   onRoomVaultClick,
+  onRemindersClick,
+  reminderCount = 0,
+  onShortcutHubClick,
 }: ChatRoomHeaderProps) {
   const typingUserName = typingUsers.length > 0
     ? typingUsers.length === 1
@@ -377,6 +385,37 @@ export function ChatRoomHeader({
           sx={{ color: '#F59E0B', bgcolor: 'rgba(245, 158, 11, 0.12)', '&:hover': { bgcolor: 'rgba(245, 158, 11, 0.25)' } }}
         >
           <Star fontSize="small" />
+        </IconButton>
+      )}
+
+      {/* 스마트 스누즈 리마인더 센터 (Alt+R) */}
+      {onRemindersClick && (
+        <IconButton
+          size="small"
+          onClick={onRemindersClick}
+          title="스마트 메시지 스누즈 & 리마인더 센터 (Alt+R)"
+          sx={{ color: '#0284C7', bgcolor: 'rgba(2, 132, 199, 0.12)', '&:hover': { bgcolor: 'rgba(2, 132, 199, 0.25)' } }}
+        >
+          <Badge
+            badgeContent={reminderCount}
+            color="warning"
+            max={99}
+            sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
+          >
+            <Alarm fontSize="small" />
+          </Badge>
+        </IconButton>
+      )}
+
+      {/* 파워유저 단축키 & 킬러 기능 허브 (Alt+/) */}
+      {onShortcutHubClick && (
+        <IconButton
+          size="small"
+          onClick={onShortcutHubClick}
+          title="파워유저 단축키 & 킬러 기능 커맨드 허브 (Alt+/)"
+          sx={{ color: '#94A3B8', bgcolor: 'rgba(148, 163, 184, 0.12)', '&:hover': { bgcolor: 'rgba(148, 163, 184, 0.25)' } }}
+        >
+          <Keyboard fontSize="small" />
         </IconButton>
       )}
 

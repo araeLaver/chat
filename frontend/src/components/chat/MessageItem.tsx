@@ -22,6 +22,7 @@ import {
   StarBorder,
   Star,
   PushPin,
+  AlarmAdd,
 } from '@mui/icons-material';
 import { useState } from 'react';
 import { format } from 'date-fns';
@@ -41,6 +42,7 @@ import { MarkdownContent } from './MarkdownContent';
 import { RichLinkPreview } from './RichLinkPreview';
 import { addClipToCloudVault, detectCloudCategory } from './PersonalCloudDrawer';
 import { isMentioningUser } from './MentionActionModal';
+import { addSnoozeReminder } from './ReminderModal';
 import type { ChatMessage } from '../../types';
 
 interface MessageItemProps {
@@ -729,6 +731,24 @@ export function MessageItem({
             sx={{ color: isPinned ? '#24A1DE' : 'inherit' }}
           >
             <PushPin fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="⏰ 30분 뒤 다시 알림 (스누즈 리마인더 - Alt+R)">
+          <IconButton
+            size="small"
+            onClick={() => {
+              addSnoozeReminder({
+                content: displayContent,
+                sender: message.sender,
+                roomId: message.roomId,
+                messageId: message.id,
+                delayMinutes: 30,
+              });
+              showSuccess('⏰ 30분 뒤 이 메시지를 다시 알려드립니다! (Alt+R로 관리)');
+            }}
+          >
+            <AlarmAdd fontSize="small" />
           </IconButton>
         </Tooltip>
 

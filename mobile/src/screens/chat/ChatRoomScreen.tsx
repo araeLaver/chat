@@ -40,6 +40,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
   ]);
   const [filterTag, setFilterTag] = useState<'ALL' | 'MENTION' | 'LINK' | 'IMAGE' | 'FILE' | 'CODE' | 'SMART' | 'ACTION'>('ALL');
   const [pinnedBannerNote, setPinnedBannerNote] = useState<string | null>(null);
+  const [snoozeBannerNote, setSnoozeBannerNote] = useState<string | null>(null);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
   const flatListRef = useRef<FlatList>(null);
@@ -274,12 +275,26 @@ export function ChatRoomScreen({route, navigation}: Props) {
     Alert.alert('☁️ 서랍 보관 완료', '나만의 클라우드 서랍(내서랍)에 클리핑되었습니다.');
   };
 
+  const handleSnoozeMessage = (targetMsg: ChatMessage) => {
+    const noteText = `[30분 뒤 스누즈] ${targetMsg.sender}: ${targetMsg.content}`;
+    setSnoozeBannerNote(noteText);
+    setCloudItems(prev => [
+      {id: `snooze-${Date.now()}`, text: noteText, tag: '⏰ 리마인더'},
+      ...prev,
+    ]);
+    Alert.alert('⏰ 스누즈 리마인더 등록', '30분 뒤 잊지 않도록 상단 리마인더 배너와 내 서랍에 등록되었습니다.');
+  };
+
   const handleMessageLongPress = useCallback(
     (message: ChatMessage) => {
-      // 내 메시지인 경우: 서랍 보관 + 공지 고정 + 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
+      // 내 메시지인 경우: 스누즈 + 서랍 보관 + 공지 고정 + 텔레그램 스타일 '모두에게서 삭제 (회수)' 제공
       if (message.sender === user?.username) {
         Alert.alert('내 메시지 관리', message.content, [
           {text: '취소', style: 'cancel'},
+          {
+            text: '⏰ 30분 뒤 다시 알림 (스누즈)',
+            onPress: () => handleSnoozeMessage(message),
+          },
           {
             text: '☁️ 나만의 클라우드 서랍에 보관',
             onPress: () => handleClipToCloud(message),
@@ -297,12 +312,16 @@ export function ChatRoomScreen({route, navigation}: Props) {
         return;
       }
 
-      // 상대방 메시지인 경우: 서랍 보관 + 공지 고정 또는 신고하기
+      // 상대방 메시지인 경우: 스누즈 + 서랍 보관 + 공지 고정 또는 신고하기
       Alert.alert(
         '메시지 옵션',
         `발신자: ${message.sender}`,
         [
           {text: '취소', style: 'cancel'},
+          {
+            text: '⏰ 30분 뒤 다시 알림 (스누즈)',
+            onPress: () => handleSnoozeMessage(message),
+          },
           {
             text: '☁️ 나만의 클라우드 서랍에 보관',
             onPress: () => handleClipToCloud(message),
@@ -485,6 +504,19 @@ export function ChatRoomScreen({route, navigation}: Props) {
           </Text>
           <TouchableOpacity onPress={() => setPinnedBannerNote(null)}>
             <Text style={styles.pinnedBannerClose}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 상단 스누즈 리마인더 배너 */}
+      {snoozeBannerNote && (
+        <View style={[styles.pinnedBanner, {backgroundColor: '#EFF6FF', borderBottomColor: '#BFDBFE'}]}>
+          <Text style={styles.pinnedBannerIcon}>⏰</Text>
+          <Text style={[styles.pinnedBannerText, {color: '#1D4ED8'}]} numberOfLines={1}>
+            {snoozeBannerNote}
+          </Text>
+          <TouchableOpacity onPress={() => setSnoozeBannerNote(null)}>
+            <Text style={[styles.pinnedBannerClose, {color: '#1E40AF'}]}>완료 ✕</Text>
           </TouchableOpacity>
         </View>
       )}
