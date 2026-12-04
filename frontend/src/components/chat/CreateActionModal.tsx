@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 interface CreateActionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSendActionMessage: (content: string, type: 'poll' | 'bill') => void;
+  onSendActionMessage: (content: string, type: 'poll' | 'bill' | 'meet') => void;
 }
 
 export const CreateActionModal: React.FC<CreateActionModalProps> = ({
@@ -11,11 +11,16 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
   onClose,
   onSendActionMessage,
 }) => {
-  const [activeTab, setActiveTab] = useState<'poll' | 'bill'>('poll');
+  const [activeTab, setActiveTab] = useState<'poll' | 'bill' | 'meet'>('poll');
 
   // Poll state
   const [pollTitle, setPollTitle] = useState('');
   const [pollOptions, setPollOptions] = useState(['', '']);
+
+  // Schedule matcher state
+  const [meetTitle, setMeetTitle] = useState('');
+  const [meetLocation, setMeetLocation] = useState('');
+  const [meetSlots, setMeetSlots] = useState(['목요일 19:00', '금요일 19:00', '토요일 14:00']);
 
   // Split bill state
   const [billTitle, setBillTitle] = useState('');
@@ -81,6 +86,24 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
     onClose();
   };
 
+  const handleCreateMeet = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validSlots = meetSlots.filter((s) => s.trim().length > 0);
+    if (!meetTitle.trim() || validSlots.length < 2) {
+      alert('약속 제목과 최소 2개 이상의 후보 시간을 입력해주세요.');
+      return;
+    }
+
+    const payload = JSON.stringify({
+      title: meetTitle.trim(),
+      location: meetLocation.trim() || undefined,
+      slots: validSlots.map((label) => ({ label: label.trim(), voters: [] })),
+    });
+
+    onSendActionMessage(`[MEET:${payload}]`, 'meet');
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-[#17212B] text-white border border-[#242F3D] rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-150">
@@ -107,6 +130,17 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
           >
             <span>💸</span>
             <span>1초 N빵 정산</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('meet')}
+            className={`flex-1 py-3.5 text-xs font-bold transition-colors flex items-center justify-center space-x-1.5 ${
+              activeTab === 'meet'
+                ? 'text-sky-400 border-b-2 border-sky-400 bg-[#17212B]'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <span>📅</span>
+            <span>약속 맞추기</span>
           </button>
           <button
             onClick={onClose}
@@ -163,7 +197,7 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
                 📊 대화방에 투표 등록하기
               </button>
             </form>
-          ) : (
+          ) : activeTab === 'bill' ? (
             <form onSubmit={handleCreateBill} className="space-y-3.5">
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">정산 제목</label>
@@ -252,6 +286,67 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
                 className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-emerald-500/25 transition-all mt-4"
               >
                 💸 1초 N빵 정산 요청 전송하기
+              </button>
+            </form>
+          ) : null}
+          {activeTab === 'meet' && (
+            <form onSubmit={handleCreateMeet} className="space-y-3.5">
+              <div>
+                <label className="text-xs font-semibold text-slate-300 block mb-1">약속 / 모임 제목</label>
+                <input
+                  type="text"
+                  placeholder="예: 프로젝트 런칭 회식 / 팀 주간 미팅"
+                  value={meetTitle}
+                  onChange={(e) => setMeetTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0E1621] border border-[#242F3D] focus:border-sky-400 rounded-xl text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-300 block mb-1">장소 (선택)</label>
+                <input
+                  type="text"
+                  placeholder="예: 강남역 11번 출구 / 온라인 줌(Zoom)"
+                  value={meetLocation}
+                  onChange={(e) => setMeetLocation(e.target.value)}
+                  className="w-full px-3.5 py-2 bg-[#0E1621] border border-[#242F3D] focus:border-sky-400 rounded-xl text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-300 block">후보 날짜 및 시간 (최대 5개)</label>
+                {meetSlots.map((slot, idx) => (
+                  <input
+                    key={idx}
+                    type="text"
+                    placeholder={`후보 시간 ${idx + 1} (예: 금요일 19:00)`}
+                    value={slot}
+                    onChange={(e) => {
+                      const next = [...meetSlots];
+                      next[idx] = e.target.value;
+                      setMeetSlots(next);
+                    }}
+                    className="w-full px-3.5 py-2 bg-[#0E1621] border border-[#242F3D] focus:border-sky-400 rounded-xl text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                    required={idx < 2}
+                  />
+                ))}
+                {meetSlots.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setMeetSlots([...meetSlots, ''])}
+                    className="text-xs text-sky-400 hover:underline font-semibold flex items-center space-x-1 mt-1"
+                  >
+                    <span>+ 후보 시간 추가하기</span>
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-sky-500/25 transition-all mt-4"
+              >
+                📅 1초 약속 시간 매처 카드 보내기
               </button>
             </form>
           )}

@@ -26,6 +26,8 @@ import {
   Bookmark,
   Campaign,
   Lock,
+  Star,
+  StarBorder,
 } from '@mui/icons-material';
 import { Avatar } from '../common/Avatar';
 import { useRoomStore } from '../../stores/roomStore';
@@ -39,9 +41,33 @@ interface ChatSidebarProps {
   onClose?: () => void;
 }
 
+const FAVORITE_ROOMS_KEY = 'beam_favorite_rooms_v1';
+
 export function ChatSidebar({ onClose }: ChatSidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [folderFilter, setFolderFilter] = useState<'ALL' | 'UNREAD' | 'FAVORITES' | 'CHANNEL'>('ALL');
+  const [favoriteRoomIds, setFavoriteRoomIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FAVORITE_ROOMS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleFavoriteRoom = (roomId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavoriteRoomIds((prev) => {
+      const next = prev.includes(roomId)
+        ? prev.filter((id) => id !== roomId)
+        : [roomId, ...prev];
+      try {
+        localStorage.setItem(FAVORITE_ROOMS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const {
     rooms,
@@ -79,18 +105,33 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
     onClose?.();
   };
 
-  // 검색 필터링 (@handle 검색 지원)
-  const filteredRooms = rooms.filter((room) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      room.name.toLowerCase().includes(q) ||
-      (room.handle && room.handle.toLowerCase().includes(q))
-    );
-  });
+  const unreadRoomCount = rooms.filter((r) => (r.unreadCount || 0) > 0).length;
 
-  const filteredConversations = conversations.filter((conv) =>
-    conv.otherUser?.username.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // 검색 및 스마트 폴더 필터링 + 즐겨찾기 상단 자동 정렬
+  const filteredRooms = rooms
+    .filter((room) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        room.name.toLowerCase().includes(q) ||
+        (room.handle && room.handle.toLowerCase().includes(q));
+      if (!matchesSearch) return false;
+      if (folderFilter === 'UNREAD') return (room.unreadCount || 0) > 0;
+      if (folderFilter === 'FAVORITES') return favoriteRoomIds.includes(String(room.id));
+      if (folderFilter === 'CHANNEL') return room.roomType === 'CHANNEL';
+      return true;
+    })
+    .sort((a, b) => {
+      const aFav = favoriteRoomIds.includes(String(a.id)) ? 1 : 0;
+      const bFav = favoriteRoomIds.includes(String(b.id)) ? 1 : 0;
+      return bFav - aFav;
+    });
+
+  const filteredConversations = conversations.filter((conv) => {
+    const matchesSearch = conv.otherUser?.username.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!matchesSearch) return false;
+    if (folderFilter === 'UNREAD') return (conv.unreadCount1 || conv.unreadCount2 || 0) > 0;
+    return true;
+  });
 
   const formatTime = (timestamp?: string) => {
     if (!timestamp) return '';
@@ -124,6 +165,62 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
                 </IconButton>
               </InputAdornment>
             ),
+          }}
+        />
+      </Box>
+
+      {/* 1초 스마트 폴더 & 안읽음 필터 바 */}
+      <Box sx={{ px: 1, pb: 0.75, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+        <Chip
+          label="전체"
+          size="small"
+          onClick={() => setFolderFilter('ALL')}
+          sx={{
+            height: 22,
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            bgcolor: folderFilter === 'ALL' ? 'primary.main' : 'action.hover',
+            color: folderFilter === 'ALL' ? '#fff' : 'text.secondary',
+          }}
+        />
+        <Chip
+          label={`🔴 안읽음${unreadRoomCount > 0 ? ` (${unreadRoomCount})` : ''}`}
+          size="small"
+          onClick={() => setFolderFilter('UNREAD')}
+          sx={{
+            height: 22,
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            bgcolor: folderFilter === 'UNREAD' ? '#E11D48' : 'action.hover',
+            color: folderFilter === 'UNREAD' ? '#fff' : 'text.secondary',
+          }}
+        />
+        <Chip
+          label={`⭐ 즐겨찾기${favoriteRoomIds.length > 0 ? ` (${favoriteRoomIds.length})` : ''}`}
+          size="small"
+          onClick={() => setFolderFilter('FAVORITES')}
+          sx={{
+            height: 22,
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            bgcolor: folderFilter === 'FAVORITES' ? '#F59E0B' : 'action.hover',
+            color: folderFilter === 'FAVORITES' ? '#fff' : 'text.secondary',
+          }}
+        />
+        <Chip
+          label="📢 채널"
+          size="small"
+          onClick={() => setFolderFilter('CHANNEL')}
+          sx={{
+            height: 22,
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            bgcolor: folderFilter === 'CHANNEL' ? '#0284C7' : 'action.hover',
+            color: folderFilter === 'CHANNEL' ? '#fff' : 'text.secondary',
           }}
         />
       </Box>
@@ -236,11 +333,25 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
                   secondary={room.lastMessage || '새 대화방'}
                   secondaryTypographyProps={{ noWrap: true }}
                 />
-                {room.lastMessageTime && (
-                  <Typography variant="caption" color="text.secondary">
-                    {formatTime(room.lastMessageTime)}
-                  </Typography>
-                )}
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25 }}>
+                  {room.lastMessageTime && (
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
+                      {formatTime(room.lastMessageTime)}
+                    </Typography>
+                  )}
+                  <IconButton
+                    size="small"
+                    onClick={(e) => toggleFavoriteRoom(String(room.id), e)}
+                    title={favoriteRoomIds.includes(String(room.id)) ? '즐겨찾기 해제' : '즐겨찾기 상단 고정'}
+                    sx={{ p: 0.2, color: favoriteRoomIds.includes(String(room.id)) ? '#F59E0B' : 'text.disabled' }}
+                  >
+                    {favoriteRoomIds.includes(String(room.id)) ? (
+                      <Star sx={{ fontSize: 15 }} />
+                    ) : (
+                      <StarBorder sx={{ fontSize: 15 }} />
+                    )}
+                  </IconButton>
+                </Box>
               </ListItemButton>
             ))
           )}

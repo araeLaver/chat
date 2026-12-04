@@ -29,6 +29,14 @@ export function ChatListScreen({navigation}: Props) {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [folderFilter, setFolderFilter] = useState<'ALL' | 'UNREAD' | 'FAVORITES'>('ALL');
+  const [favoriteRoomIds, setFavoriteRoomIds] = useState<string[]>([]);
+
+  const toggleFavoriteRoom = (roomId: string) => {
+    setFavoriteRoomIds(prev =>
+      prev.includes(roomId) ? prev.filter(id => id !== roomId) : [roomId, ...prev],
+    );
+  };
 
   const fetchRooms = async () => {
     try {
@@ -83,34 +91,59 @@ export function ChatListScreen({navigation}: Props) {
     }
   };
 
-  const renderRoom = ({item}: {item: ChatRoom}) => (
-    <TouchableOpacity
-      style={styles.roomItem}
-      onPress={() => handleRoomPress(item)}>
-      <Avatar name={item.name} size={50} />
-      <View style={styles.roomInfo}>
-        <View style={styles.roomHeader}>
-          <Text style={styles.roomName} numberOfLines={1}>
-            {(item as any).roomType === 'CHANNEL' ? '📢 ' : (item as any).roomType === 'SECRET' ? '🔒 ' : ''}
-            {item.name}
-          </Text>
-          <Text style={styles.roomTime}>{formatTime(item.lastMessageTime)}</Text>
-        </View>
-        <View style={styles.roomFooter}>
-          <Text style={styles.lastMessage} numberOfLines={1}>
-            {item.lastMessage || '새 대화를 시작해보세요'}
-          </Text>
-          {item.unreadCount ? (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadCount}>
-                {item.unreadCount > 99 ? '99+' : item.unreadCount}
-              </Text>
+  const unreadRoomCount = rooms.filter(r => (r.unreadCount || 0) > 0).length;
+
+  const displayedRooms = rooms
+    .filter(room => {
+      if (folderFilter === 'UNREAD') return (room.unreadCount || 0) > 0;
+      if (folderFilter === 'FAVORITES') return favoriteRoomIds.includes(String(room.id));
+      return true;
+    })
+    .sort((a, b) => {
+      const aFav = favoriteRoomIds.includes(String(a.id)) ? 1 : 0;
+      const bFav = favoriteRoomIds.includes(String(b.id)) ? 1 : 0;
+      return bFav - aFav;
+    });
+
+  const renderRoom = ({item}: {item: ChatRoom}) => {
+    const isFav = favoriteRoomIds.includes(String(item.id));
+    return (
+      <TouchableOpacity
+        style={styles.roomItem}
+        onPress={() => handleRoomPress(item)}>
+        <Avatar name={item.name} size={50} />
+        <View style={styles.roomInfo}>
+          <View style={styles.roomHeader}>
+            <Text style={styles.roomName} numberOfLines={1}>
+              {isFav ? '⭐ ' : ''}
+              {(item as any).roomType === 'CHANNEL' ? '📢 ' : (item as any).roomType === 'SECRET' ? '🔒 ' : ''}
+              {item.name}
+            </Text>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+              <Text style={styles.roomTime}>{formatTime(item.lastMessageTime)}</Text>
+              <TouchableOpacity onPress={() => toggleFavoriteRoom(String(item.id))}>
+                <Text style={{fontSize: 15, color: isFav ? '#F59E0B' : '#CBD5E1'}}>
+                  {isFav ? '★' : '☆'}
+                </Text>
+              </TouchableOpacity>
             </View>
-          ) : null}
+          </View>
+          <View style={styles.roomFooter}>
+            <Text style={styles.lastMessage} numberOfLines={1}>
+              {item.lastMessage || '새 대화를 시작해보세요'}
+            </Text>
+            {item.unreadCount ? (
+              <View style={styles.unreadBadge}>
+                <Text style={styles.unreadCount}>
+                  {item.unreadCount > 99 ? '99+' : item.unreadCount}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+      </TouchableOpacity>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -122,8 +155,33 @@ export function ChatListScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
+      {/* 1초 스마트 폴더 & 안읽음 필터 바 */}
+      <View style={styles.folderBar}>
+        <TouchableOpacity
+          style={[styles.folderChip, folderFilter === 'ALL' && styles.folderChipActive]}
+          onPress={() => setFolderFilter('ALL')}>
+          <Text style={[styles.folderChipText, folderFilter === 'ALL' && styles.folderChipTextActive]}>
+            전체 ({rooms.length})
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.folderChip, folderFilter === 'UNREAD' && {backgroundColor: '#E11D48', borderColor: '#E11D48'}]}
+          onPress={() => setFolderFilter('UNREAD')}>
+          <Text style={[styles.folderChipText, folderFilter === 'UNREAD' && styles.folderChipTextActive]}>
+            🔴 안읽음 ({unreadRoomCount})
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.folderChip, folderFilter === 'FAVORITES' && {backgroundColor: '#F59E0B', borderColor: '#F59E0B'}]}
+          onPress={() => setFolderFilter('FAVORITES')}>
+          <Text style={[styles.folderChipText, folderFilter === 'FAVORITES' && styles.folderChipTextActive]}>
+            ⭐ 즐겨찾기 ({favoriteRoomIds.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
-        data={rooms}
+        data={displayedRooms}
         renderItem={renderRoom}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.list}
@@ -166,6 +224,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+  },
+  folderBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+    backgroundColor: '#F8FAFC',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  folderChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  folderChipActive: {
+    backgroundColor: '#24A1DE',
+    borderColor: '#24A1DE',
+  },
+  folderChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  folderChipTextActive: {
+    color: '#FFFFFF',
   },
   loadingContainer: {
     flex: 1,

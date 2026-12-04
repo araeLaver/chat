@@ -39,9 +39,10 @@ export function MessageBubble({
   const [translatedText, setTranslatedText] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
-  // 투표 / 정산 / P2P 파싱
+  // 투표 / 정산 / 약속매처 / P2P 파싱
   let pollData: any = null;
   let billData: any = null;
+  let meetData: any = null;
   let p2pData: any = null;
   const contentStr = message.content || '';
 
@@ -52,6 +53,10 @@ export function MessageBubble({
   } else if (contentStr.startsWith('[BILL:') && contentStr.endsWith(']')) {
     try {
       billData = JSON.parse(contentStr.slice(6, -1));
+    } catch {}
+  } else if (contentStr.startsWith('[MEET:') && contentStr.endsWith(']')) {
+    try {
+      meetData = JSON.parse(contentStr.slice(6, -1));
     } catch {}
   } else if (contentStr.startsWith('[P2P_FILE:') && contentStr.endsWith(']')) {
     try {
@@ -64,6 +69,9 @@ export function MessageBubble({
   }
 
   const [pollState, setPollState] = useState(pollData);
+  const [meetSlots, setMeetSlots] = useState<Array<{label: string; voters: string[]}>>(
+    () => (meetData?.slots ? meetData.slots : []),
+  );
   const [userVotedIdx, setUserVotedIdx] = useState<number | null>(null);
   const [showReactionBar, setShowReactionBar] = useState(false);
   const [isStarred, setIsStarred] = useState(false);
@@ -276,6 +284,60 @@ export function MessageBubble({
                 style={styles.p2pBtn}>
                 <Text style={styles.p2pBtnText}>⚡ 1초 직통 P2P 다운로드</Text>
               </TouchableOpacity>
+            </View>
+          ) : meetData ? (
+            <View style={{minWidth: 230, paddingVertical: 4}}>
+              <Text style={{fontSize: 11, fontWeight: '800', color: '#0284C7', marginBottom: 4}}>
+                📅 1초 약속 시간 매처 (복수 선택)
+              </Text>
+              <Text style={{fontSize: 14, fontWeight: '800', color: '#0F172A', marginBottom: 2}}>
+                {meetData.title || '그룹 약속 시간 맞추기'}
+              </Text>
+              {meetData.location ? (
+                <Text style={{fontSize: 11, color: '#64748B', marginBottom: 8}}>
+                  📍 {meetData.location}
+                </Text>
+              ) : null}
+              {meetSlots.map((slot, idx) => {
+                const voters = Array.isArray(slot.voters) ? slot.voters : [];
+                const voted = voters.includes('나');
+                return (
+                  <TouchableOpacity
+                    key={`${slot.label}-${idx}`}
+                    onPress={() => {
+                      setMeetSlots(prev =>
+                        prev.map((s, i) => {
+                          if (i !== idx) return s;
+                          const cur = Array.isArray(s.voters) ? s.voters : [];
+                          return {
+                            ...s,
+                            voters: cur.includes('나') ? cur.filter(v => v !== '나') : [...cur, '나'],
+                          };
+                        }),
+                      );
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingHorizontal: 10,
+                      paddingVertical: 7,
+                      borderRadius: 10,
+                      marginBottom: 6,
+                      backgroundColor: voted ? 'rgba(2, 132, 199, 0.14)' : '#F1F5F9',
+                      borderWidth: 1,
+                      borderColor: voted ? '#0284C7' : '#E2E8F0',
+                    }}>
+                    <Text style={{fontSize: 12, fontWeight: '700', color: '#0F172A'}}>
+                      {voted ? '✅ ' : '⬜ '}
+                      {slot.label}
+                    </Text>
+                    <Text style={{fontSize: 11, fontWeight: '800', color: '#0284C7'}}>
+                      {voters.length}명
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ) : (
             <>

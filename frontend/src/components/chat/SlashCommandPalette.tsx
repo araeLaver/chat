@@ -65,6 +65,12 @@ const DEFAULT_SNIPPETS: SlashSnippet[] = [
     actionType: 'OPEN_ACTION_MODAL',
   },
   {
+    command: '/약속',
+    label: '📅 1초 약속 시간 맞추기',
+    text: '그룹 최적 약속 시간 매처 및 구글 캘린더 카드 생성 창 열기',
+    actionType: 'OPEN_ACTION_MODAL',
+  },
+  {
     command: '/스케치',
     label: '🎨 1초 화이트보드 스케치',
     text: '인룸 화이트보드 및 약도 스케치 캔버스 열기',
