@@ -71,6 +71,12 @@ const DEFAULT_SNIPPETS: SlashSnippet[] = [
     actionType: 'OPEN_ACTION_MODAL',
   },
   {
+    command: '/할일',
+    label: '✅ 1초 공동 체크리스트',
+    text: '여행 준비물·장보기·QA 공동 체크리스트 카드 생성 창 열기',
+    actionType: 'OPEN_ACTION_MODAL',
+  },
+  {
     command: '/스케치',
     label: '🎨 1초 화이트보드 스케치',
     text: '인룸 화이트보드 및 약도 스케치 캔버스 열기',

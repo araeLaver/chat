@@ -37,6 +37,7 @@ import { ViewOnceBubble } from './ViewOnceBubble';
 import { PollCard, type PollData } from './PollCard';
 import { SplitBillCard, type SplitBillData } from './SplitBillCard';
 import { SchedulePollCard, type ScheduleMeetData } from './SchedulePollCard';
+import { ChecklistCard, type ChecklistData } from './ChecklistCard';
 import { P2PFileCard } from './P2PFileCard';
 import { VoiceBubble } from './VoiceBubble';
 import { MarkdownContent } from './MarkdownContent';
@@ -180,6 +181,7 @@ export function MessageItem({
   let pollData: PollData | null = null;
   let billData: SplitBillData | null = null;
   let meetData: ScheduleMeetData | null = null;
+  let todoData: ChecklistData | null = null;
 
   const isP2PFile = message.type === 'p2p_file' ||
     (displayContent.startsWith('[P2P_FILE:') && displayContent.endsWith(']')) ||
@@ -201,6 +203,10 @@ export function MessageItem({
   } else if (displayContent.startsWith('[MEET:') && displayContent.endsWith(']')) {
     try {
       meetData = JSON.parse(displayContent.slice(6, -1));
+    } catch {}
+  } else if (displayContent.startsWith('[TODO:') && displayContent.endsWith(']')) {
+    try {
+      todoData = JSON.parse(displayContent.slice(6, -1));
     } catch {}
   }
 
@@ -458,6 +464,8 @@ export function MessageItem({
             <SplitBillCard data={billData} isMine={isOwnMessage} />
           ) : meetData ? (
             <SchedulePollCard data={meetData} isMine={isOwnMessage} />
+          ) : todoData ? (
+            <ChecklistCard data={todoData} isMine={isOwnMessage} />
           ) : isEditing ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 220 }}>
               <TextField

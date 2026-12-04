@@ -39,10 +39,11 @@ export function MessageBubble({
   const [translatedText, setTranslatedText] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
-  // 투표 / 정산 / 약속매처 / P2P 파싱
+  // 투표 / 정산 / 약속매처 / 공동체크리스트 / P2P 파싱
   let pollData: any = null;
   let billData: any = null;
   let meetData: any = null;
+  let todoData: any = null;
   let p2pData: any = null;
   const contentStr = message.content || '';
 
@@ -58,6 +59,10 @@ export function MessageBubble({
     try {
       meetData = JSON.parse(contentStr.slice(6, -1));
     } catch {}
+  } else if (contentStr.startsWith('[TODO:') && contentStr.endsWith(']')) {
+    try {
+      todoData = JSON.parse(contentStr.slice(6, -1));
+    } catch {}
   } else if (contentStr.startsWith('[P2P_FILE:') && contentStr.endsWith(']')) {
     try {
       p2pData = JSON.parse(contentStr.slice(10, -1));
@@ -71,6 +76,9 @@ export function MessageBubble({
   const [pollState, setPollState] = useState(pollData);
   const [meetSlots, setMeetSlots] = useState<Array<{label: string; voters: string[]}>>(
     () => (meetData?.slots ? meetData.slots : []),
+  );
+  const [todoItems, setTodoItems] = useState<Array<{text: string; done: boolean}>>(
+    () => (todoData?.items ? todoData.items : []),
   );
   const [userVotedIdx, setUserVotedIdx] = useState<number | null>(null);
   const [showReactionBar, setShowReactionBar] = useState(false);
@@ -338,6 +346,46 @@ export function MessageBubble({
                   </TouchableOpacity>
                 );
               })}
+            </View>
+          ) : todoData ? (
+            <View style={{minWidth: 230, paddingVertical: 4}}>
+              <Text style={{fontSize: 11, fontWeight: '800', color: '#059669', marginBottom: 4}}>
+                ✅ 1초 공동 체크리스트 ({todoItems.filter(i => i.done).length}/{todoItems.length})
+              </Text>
+              <Text style={{fontSize: 14, fontWeight: '800', color: '#0F172A', marginBottom: 8}}>
+                {todoData.title || '공동 준비물 / 할일'}
+              </Text>
+              {todoItems.map((item, idx) => (
+                <TouchableOpacity
+                  key={`${item.text}-${idx}`}
+                  onPress={() => {
+                    setTodoItems(prev =>
+                      prev.map((it, i) => (i === idx ? {...it, done: !it.done} : it)),
+                    );
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                    borderRadius: 10,
+                    marginBottom: 6,
+                    backgroundColor: item.done ? 'rgba(16, 185, 129, 0.14)' : '#F1F5F9',
+                    borderWidth: 1,
+                    borderColor: item.done ? '#10B981' : '#E2E8F0',
+                  }}>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: item.done ? '#64748B' : '#0F172A',
+                      textDecorationLine: item.done ? 'line-through' : 'none',
+                    }}>
+                    {item.done ? '☑️ ' : '⬜ '}
+                    {item.text}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
           ) : (
             <>

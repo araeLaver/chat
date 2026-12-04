@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 interface CreateActionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSendActionMessage: (content: string, type: 'poll' | 'bill' | 'meet') => void;
+  onSendActionMessage: (content: string, type: 'poll' | 'bill' | 'meet' | 'todo') => void;
 }
 
 export const CreateActionModal: React.FC<CreateActionModalProps> = ({
@@ -11,7 +11,7 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
   onClose,
   onSendActionMessage,
 }) => {
-  const [activeTab, setActiveTab] = useState<'poll' | 'bill' | 'meet'>('poll');
+  const [activeTab, setActiveTab] = useState<'poll' | 'bill' | 'meet' | 'todo'>('poll');
 
   // Poll state
   const [pollTitle, setPollTitle] = useState('');
@@ -21,6 +21,10 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
   const [meetTitle, setMeetTitle] = useState('');
   const [meetLocation, setMeetLocation] = useState('');
   const [meetSlots, setMeetSlots] = useState(['목요일 19:00', '금요일 19:00', '토요일 14:00']);
+
+  // Checklist state
+  const [todoTitle, setTodoTitle] = useState('');
+  const [todoItems, setTodoItems] = useState(['', '', '']);
 
   // Split bill state
   const [billTitle, setBillTitle] = useState('');
@@ -104,6 +108,23 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
     onClose();
   };
 
+  const handleCreateTodo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validItems = todoItems.filter((t) => t.trim().length > 0);
+    if (!todoTitle.trim() || validItems.length < 1) {
+      alert('체크리스트 제목과 최소 1개 이상의 항목을 입력해주세요.');
+      return;
+    }
+
+    const payload = JSON.stringify({
+      title: todoTitle.trim(),
+      items: validItems.map((text) => ({ text: text.trim(), done: false })),
+    });
+
+    onSendActionMessage(`[TODO:${payload}]`, 'todo');
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-[#17212B] text-white border border-[#242F3D] rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-150">
@@ -133,14 +154,25 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('meet')}
-            className={`flex-1 py-3.5 text-xs font-bold transition-colors flex items-center justify-center space-x-1.5 ${
+            className={`flex-1 py-3.5 text-xs font-bold transition-colors flex items-center justify-center space-x-1 ${
               activeTab === 'meet'
                 ? 'text-sky-400 border-b-2 border-sky-400 bg-[#17212B]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <span>📅</span>
-            <span>약속 맞추기</span>
+            <span>약속</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('todo')}
+            className={`flex-1 py-3.5 text-xs font-bold transition-colors flex items-center justify-center space-x-1 ${
+              activeTab === 'todo'
+                ? 'text-teal-400 border-b-2 border-teal-400 bg-[#17212B]'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <span>✅</span>
+            <span>체크</span>
           </button>
           <button
             onClick={onClose}
@@ -347,6 +379,56 @@ export const CreateActionModal: React.FC<CreateActionModalProps> = ({
                 className="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-sky-500/25 transition-all mt-4"
               >
                 📅 1초 약속 시간 매처 카드 보내기
+              </button>
+            </form>
+          )}
+          {activeTab === 'todo' && (
+            <form onSubmit={handleCreateTodo} className="space-y-3.5">
+              <div>
+                <label className="text-xs font-semibold text-slate-300 block mb-1">공동 체크리스트 제목</label>
+                <input
+                  type="text"
+                  placeholder="예: 제주 여행 준비물 / 배포 전 QA 체크리스트"
+                  value={todoTitle}
+                  onChange={(e) => setTodoTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0E1621] border border-[#242F3D] focus:border-teal-400 rounded-xl text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-300 block">체크 항목 (최대 8개)</label>
+                {todoItems.map((item, idx) => (
+                  <input
+                    key={idx}
+                    type="text"
+                    placeholder={`항목 ${idx + 1} (예: 여권, 보조배터리, 상비약)`}
+                    value={item}
+                    onChange={(e) => {
+                      const next = [...todoItems];
+                      next[idx] = e.target.value;
+                      setTodoItems(next);
+                    }}
+                    className="w-full px-3.5 py-2 bg-[#0E1621] border border-[#242F3D] focus:border-teal-400 rounded-xl text-xs text-white placeholder-slate-500 outline-none transition-colors"
+                    required={idx === 0}
+                  />
+                ))}
+                {todoItems.length < 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setTodoItems([...todoItems, ''])}
+                    className="text-xs text-teal-400 hover:underline font-semibold flex items-center space-x-1 mt-1"
+                  >
+                    <span>+ 항목 추가하기</span>
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-teal-500 hover:bg-teal-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-teal-500/25 transition-all mt-4"
+              >
+                ✅ 1초 공동 체크리스트 카드 보내기
               </button>
             </form>
           )}
