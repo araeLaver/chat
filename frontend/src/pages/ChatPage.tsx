@@ -117,7 +117,7 @@ export function ChatPage() {
         component="main"
         sx={{
           flexGrow: 1,
-          height: '100vh',
+          height: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' },
           mt: { xs: '56px', sm: '64px' },
           display: 'flex',
           flexDirection: 'column',

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useChatStore } from '../stores/chatStore';
 import { useRoomStore } from '../stores/roomStore';
+import { useAuthStore } from '../stores/authStore';
 import { useWebSocket } from './useWebSocket';
-import { messagesApi, filesApi } from '../api';
+import { messagesApi, filesApi, apiClient } from '../api';
+import type { ChatMessage } from '../types';
 
 export function useChat(roomId?: string) {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -12,9 +14,12 @@ export function useChat(roomId?: string) {
     messages,
     typingUsers,
     isConnected,
+    addMessage,
+    setMessages,
   } = useChatStore();
 
   const { currentRoom, resetUnread } = useRoomStore();
+  const currentUser = useAuthStore((s) => s.user);
 
   const {
     sendMessage: wsSendMessage,
@@ -32,13 +37,40 @@ export function useChat(roomId?: string) {
   // 현재 방의 타이핑 사용자
   const roomTypingUsers = roomId ? typingUsers.get(roomId) || [] : [];
 
-  // 방 입장 시 히스토리 로드
+  const fetchRestHistory = useCallback(async (targetRoomId: string) => {
+    try {
+      const res = await apiClient.get<any[]>(`/api/v1/rooms/${targetRoomId}/messages`);
+      if (Array.isArray(res.data)) {
+        const mapped: ChatMessage[] = res.data.map((m: any) => ({
+          id: m.id,
+          type: (m.messageType || 'message').toLowerCase(),
+          sender: m.senderName || m.sender || 'Unknown',
+          content: m.content || '',
+          timestamp: m.timestamp || new Date().toISOString(),
+          roomId: targetRoomId,
+          userId: m.senderId,
+          editedAt: m.editedAt,
+          isSilent: Boolean(m.isSilent),
+          isViewOnce: Boolean(m.isViewOnce),
+          isDeleted: Boolean(m.isDeleted),
+        }));
+        setMessages(targetRoomId, mapped);
+      }
+    } catch {
+      // Fallback to WebSocket history
+    }
+  }, [setMessages]);
+
+  // 방 입장 시 히스토리 로드 (REST 영속 히스토리 + WebSocket 실시간 구독)
   useEffect(() => {
+    if (roomId) {
+      fetchRestHistory(roomId);
+      resetUnread(roomId);
+    }
     if (roomId && isConnected) {
       joinRoom(roomId);
       requestHistory(roomId);
       markAsRead(roomId);
-      resetUnread(roomId);
     }
 
     return () => {
@@ -46,10 +78,10 @@ export function useChat(roomId?: string) {
         leaveRoom(roomId);
       }
     };
-  }, [roomId, isConnected, joinRoom, leaveRoom, requestHistory, markAsRead, resetUnread]);
+  }, [roomId, isConnected, joinRoom, leaveRoom, requestHistory, markAsRead, resetUnread, fetchRestHistory]);
 
-  // 메시지 전송
-  const sendMessage = useCallback((content: string, options?: {
+  // 메시지 전송 (REST 영속 저장 + 즉시 UI 반영 + WebSocket 브로드캐스트)
+  const sendMessage = useCallback(async (content: string, options?: {
     ttlSeconds?: number;
     replyToId?: number;
     mentions?: string[];
@@ -57,16 +89,44 @@ export function useChat(roomId?: string) {
     scheduledAt?: string;
     isViewOnce?: boolean;
   }) => {
-    if (!roomId || !content.trim()) return;
+    const trimmed = content.trim();
+    if (!roomId || !trimmed) return;
 
-    wsSendMessage(content, roomId, options);
+    try {
+      const res = await apiClient.post<any>(`/api/v1/rooms/${roomId}/messages`, {
+        content: trimmed,
+        messageType: 'TEXT',
+        isSilent: options?.isSilent || false,
+        isViewOnce: options?.isViewOnce || false,
+        scheduledAt: options?.scheduledAt || undefined,
+      });
+
+      const data = res.data || {};
+      if (data.status !== 'SCHEDULED') {
+        const createdMsg: ChatMessage = {
+          id: data.messageId || Date.now(),
+          type: 'message',
+          sender: currentUser?.username || '나',
+          content: data.content || trimmed,
+          timestamp: data.timestamp || new Date().toISOString(),
+          roomId,
+          userId: currentUser?.id,
+          isSilent: Boolean(data.isSilent ?? options?.isSilent),
+          isViewOnce: Boolean(data.isViewOnce ?? options?.isViewOnce),
+        };
+        addMessage(roomId, createdMsg);
+      }
+    } catch {
+      // 오프라인 또는 REST 실패 시 WebSocket/오프라인 큐 폴백
+      wsSendMessage(trimmed, roomId, options);
+    }
 
     // 타이핑 상태 해제
     if (isTypingRef.current) {
       sendTyping(roomId, false);
       isTypingRef.current = false;
     }
-  }, [roomId, wsSendMessage, sendTyping]);
+  }, [roomId, wsSendMessage, sendTyping, addMessage, currentUser]);
 
   // 파일 업로드 및 전송
   const sendFile = useCallback(async (file: File) => {

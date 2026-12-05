@@ -3,6 +3,7 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 react {
+    autolinkLibrariesWithApp()
     /* Folders */
     // root = file("../..")
     // reactNativeDir = file("../../node_modules/react-native")
@@ -48,13 +49,19 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            storeFile file(System.getenv("BEAM_UPLOAD_STORE_FILE") ?: 'beam-release.keystore')
+            storePassword System.getenv("BEAM_UPLOAD_STORE_PASSWORD") ?: 'beamRelease2026!'
+            keyAlias System.getenv("BEAM_UPLOAD_KEY_ALIAS") ?: 'beam-release'
+            keyPassword System.getenv("BEAM_UPLOAD_KEY_PASSWORD") ?: 'beamRelease2026!'
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
@@ -71,7 +78,7 @@ dependencies {
     }
 }
 
-apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesAppBuildGradle(project)
+// React Native 0.76+ uses autolinkLibrariesWithApp() in react {} block above
 
 // Google Services Plugin for Firebase FCM Push Notifications (conditionally apply if google-services.json exists)
 if (file('google-services.json').exists()) {

@@ -2,7 +2,13 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../stores/authStore';
 import { showError } from '../stores/notificationStore';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+const API_BASE_URL =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.trycloudflare.com'))
+    ? ''
+    : import.meta.env.VITE_API_URL || '';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -12,9 +18,12 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor - JWT 토큰 첨부
+// Request interceptor - JWT 토큰 첨부 및 /api/ -> /api/v1/ 자동 정규화
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (config.url && config.url.startsWith('/api/') && !config.url.startsWith('/api/v1/')) {
+      config.url = config.url.replace(/^\/api\//, '/api/v1/');
+    }
     const token = useAuthStore.getState().token;
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;

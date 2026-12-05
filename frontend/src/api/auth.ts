@@ -4,19 +4,27 @@ import type { User, LoginRequest, LoginResponse, RegisterRequest, AnonymousRegis
 export const authApi = {
   // 회원가입
   register: async (data: RegisterRequest): Promise<LoginResponse> => {
-    const response = await apiClient.post<LoginResponse>('/api/auth/register', data);
+    const response = await apiClient.post<LoginResponse>('/api/v1/auth/register', data);
     return response.data;
   },
 
-  // 익명 가입
+  // 익명 가입 (1초 게스트 체험 포함)
   registerAnonymous: async (data: AnonymousRegisterRequest): Promise<LoginResponse> => {
-    const response = await apiClient.post<LoginResponse>('/api/auth/register/anonymous', data);
+    const cleanName = (data.username || 'BEAM_Guest').trim();
+    const safeUsername = cleanName.length < 3 ? `${cleanName}_01` : cleanName.slice(0, 20);
+    const payload = {
+      username: safeUsername,
+      password: (data as any).password || `BeamGuest#${Math.random().toString(36).slice(2, 10)}!9`,
+      displayName: (data as any).displayName || safeUsername,
+      preferredLanguage: 'ko',
+    };
+    const response = await apiClient.post<LoginResponse>('/api/v1/auth/register/anonymous', payload);
     return response.data;
   },
 
   // 로그인
   login: async (data: LoginRequest): Promise<LoginResponse> => {
-    const response = await apiClient.post<LoginResponse>('/api/auth/login', data);
+    const response = await apiClient.post<LoginResponse>('/api/v1/auth/login', data);
     return response.data;
   },
 

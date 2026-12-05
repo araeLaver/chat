@@ -111,8 +111,9 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
   const filteredRooms = rooms
     .filter((room) => {
       const q = searchQuery.toLowerCase();
+      const safeName = (room.name || (room as any).roomName || '').toLowerCase();
       const matchesSearch =
-        room.name.toLowerCase().includes(q) ||
+        safeName.includes(q) ||
         (room.handle && room.handle.toLowerCase().includes(q));
       if (!matchesSearch) return false;
       if (folderFilter === 'UNREAD') return (room.unreadCount || 0) > 0;
@@ -143,7 +144,7 @@ export function ChatSidebar({ onClose }: ChatSidebarProps) {
   };
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
       {/* 검색 */}
       <Box sx={{ p: 1 }}>
         <TextField

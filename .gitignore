@@ -121,3 +121,9 @@ apache-maven.zip
 .agent/
 .assistant/
 .claude/
+
+# Android local SDK & private signing keystores
+mobile/android/local.properties
+*.keystore
+mobile/android/app/build/
+mobile/android/.gradle/

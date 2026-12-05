@@ -1,31 +1,40 @@
 import apiClient from './axios';
 import type { ChatRoom, CreateRoomRequest, RoomUser, CatchUpData } from '../types';
 
+function normalizeRoom(r: any): ChatRoom {
+  return {
+    ...r,
+    id: String(r?.id ?? r?.roomId ?? ''),
+    name: r?.name ?? r?.roomName ?? '대화방',
+    unreadCount: r?.unreadCount ?? 0,
+  };
+}
+
 export const roomsApi = {
   // 참여 중인 채팅방 목록
   getMyRooms: async (): Promise<ChatRoom[]> => {
-    const response = await apiClient.get<ChatRoom[]>('/api/rooms/my-rooms');
-    return response.data;
+    const response = await apiClient.get<any[]>('/api/v1/rooms/my-rooms');
+    return Array.isArray(response.data) ? response.data.map(normalizeRoom) : [];
   },
 
   // 채팅방 검색
   searchRooms: async (query: string): Promise<ChatRoom[]> => {
-    const response = await apiClient.get<ChatRoom[]>('/api/rooms/search', {
+    const response = await apiClient.get<any[]>('/api/v1/rooms/search', {
       params: { keyword: query },
     });
-    return response.data;
+    return Array.isArray(response.data) ? response.data.map(normalizeRoom) : [];
   },
 
   // 채팅방 상세 정보
   getRoom: async (roomId: string): Promise<ChatRoom> => {
-    const response = await apiClient.get<ChatRoom>(`/api/rooms/${roomId}`);
-    return response.data;
+    const response = await apiClient.get<any>(`/api/v1/rooms/${roomId}`);
+    return normalizeRoom(response.data);
   },
 
   // 채팅방 생성
   createRoom: async (data: CreateRoomRequest): Promise<ChatRoom> => {
-    const response = await apiClient.post<ChatRoom>('/api/rooms', data);
-    return response.data;
+    const response = await apiClient.post<any>('/api/v1/rooms', data);
+    return normalizeRoom(response.data);
   },
 
   // 채팅방 수정
