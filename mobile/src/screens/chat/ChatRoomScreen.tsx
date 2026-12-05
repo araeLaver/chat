@@ -43,6 +43,18 @@ export function ChatRoomScreen({route, navigation}: Props) {
   const [snoozeBannerNote, setSnoozeBannerNote] = useState<string | null>(null);
   const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
+  const [roomVibe, setRoomVibe] = useState<'DEFAULT' | 'AURORA' | 'MIDNIGHT' | 'CAFE'>('DEFAULT');
+  const VIBE_BG: Record<typeof roomVibe, string> = {
+    DEFAULT: '#E4ECF2',
+    AURORA: '#0F172A',
+    MIDNIGHT: '#020617',
+    CAFE: '#292524',
+  };
+  const cycleRoomVibe = () => {
+    const order: Array<typeof roomVibe> = ['DEFAULT', 'AURORA', 'MIDNIGHT', 'CAFE'];
+    const next = order[(order.indexOf(roomVibe) + 1) % order.length];
+    setRoomVibe(next);
+  };
   const flatListRef = useRef<FlatList>(null);
 
   const {messages, typingUsers, addMessage, setMessages} = useChatStore();
@@ -417,7 +429,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, {backgroundColor: VIBE_BG[roomVibe]}]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
       
@@ -479,6 +491,23 @@ export function ChatRoomScreen({route, navigation}: Props) {
               }).catch(() => {});
             }}>
             <Text style={[styles.filterChipText, {color: '#0284C7', fontWeight: '800'}]}>📥 백업공유</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, {borderColor: '#7C3AED', backgroundColor: 'rgba(124, 58, 237, 0.12)'}]}
+            onPress={cycleRoomVibe}>
+            <Text style={[styles.filterChipText, {color: '#7C3AED', fontWeight: '800'}]}>
+              {roomVibe === 'AURORA' ? '🌌 오로라' : roomVibe === 'MIDNIGHT' ? '🌙 미드나잇' : roomVibe === 'CAFE' ? '☕ 웜카페' : '🎨 무드'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, {borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.12)'}]}
+            onPress={() => {
+              Share.share({
+                title: 'BEAM 앱↔웹 0.1초 기기 이어가기',
+                message: `📲 BEAM 대화방 [${roomName || '대화방'}] PC 웹에서 1초 만에 이어보기:\nhttps://rhode-comp-ultimately-scholars.trycloudflare.com/join/${roomId}`,
+              }).catch(() => {});
+            }}>
+            <Text style={[styles.filterChipText, {color: '#059669', fontWeight: '800'}]}>📲 PC이어가기</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>

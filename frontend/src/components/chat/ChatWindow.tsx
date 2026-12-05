@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Box, Typography, Paper } from '@mui/material';
-import { Chat as ChatIcon } from '@mui/icons-material';
+import { Box, Typography, Paper, Button, Chip } from '@mui/material';
+import { AutoAwesome, Devices, CloudDone, Alarm, Search } from '@mui/icons-material';
 import { useRoomStore } from '../../stores/roomStore';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
@@ -21,6 +21,14 @@ import { FocusModeModal, type FocusModeState } from './FocusModeModal';
 import { RoomVaultDrawer } from './RoomVaultDrawer';
 import { ReminderModal, loadReminders } from './ReminderModal';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
+import { DeviceHandoffModal } from './DeviceHandoffModal';
+import {
+  BeamSuperDock,
+  ROOM_VIBES,
+  loadRoomVibe,
+  saveRoomVibe,
+  type RoomVibeId,
+} from './BeamSuperDock';
 import { useChat } from '../../hooks/useChat';
 import { useAuthStore } from '../../stores/authStore';
 import { webrtcCallManager } from '../../utils/webrtcCallManager';
@@ -28,6 +36,7 @@ import { offlineQueueManager } from '../../utils/offlineQueueManager';
 
 export function ChatWindow() {
   const {
+    rooms,
     currentRoomId,
     currentRoom,
     currentConversationId,
@@ -61,7 +70,21 @@ export function ChatWindow() {
   const [isRoomVaultOpen, setIsRoomVaultOpen] = useState(false);
   const [isRemindersOpen, setIsRemindersOpen] = useState(false);
   const [isShortcutHubOpen, setIsShortcutHubOpen] = useState(false);
+  const [isSuperDockOpen, setIsSuperDockOpen] = useState(false);
+  const [isHandoffOpen, setIsHandoffOpen] = useState(false);
+  const [roomVibe, setRoomVibe] = useState<RoomVibeId>(() => loadRoomVibe(roomId || undefined));
   const [reminderCount, setReminderCount] = useState<number>(() => loadReminders().length);
+
+  useEffect(() => {
+    setRoomVibe(loadRoomVibe(roomId || undefined));
+  }, [roomId]);
+
+  const handleSelectRoomVibe = (nextVibe: RoomVibeId) => {
+    setRoomVibe(nextVibe);
+    if (roomId) {
+      saveRoomVibe(String(roomId), nextVibe);
+    }
+  };
   const [focusState, setFocusState] = useState<FocusModeState>({
     isActive: false,
     statusLabel: '🔥 25분 뽀모도로 집중',
@@ -195,8 +218,9 @@ export function ChatWindow() {
     );
   };
 
-  // 선택된 방이 없는 경우
+  // 선택된 방이 없는 경우 -> ✨ BEAM Live Command Hub (차세대 앱·웹 런칭 허브)
   if (!roomId) {
+    const unreadRoomsCount = rooms.filter((r) => (r.unreadCount || 0) > 0).length;
     return (
       <Box
         sx={{
@@ -205,16 +229,177 @@ export function ChatWindow() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          p: 3,
+          overflowY: 'auto',
+          background:
+            'radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14), transparent 45%), radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.14), transparent 45%)',
           bgcolor: 'background.default',
         }}
       >
-        <ChatIcon sx={{ fontSize: 80, color: 'text.disabled', mb: 2 }} />
-        <Typography variant="h6" color="text.secondary">
-          채팅을 시작하려면 채팅방을 선택하세요
-        </Typography>
-        <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
-          왼쪽 사이드바에서 채팅방을 선택하거나 새 채팅방을 만들 수 있습니다
-        </Typography>
+        <Box sx={{ maxWidth: 560, width: '100%', textAlign: 'center' }}>
+          <Box
+            sx={{
+              width: 64,
+              height: 64,
+              borderRadius: 4,
+              mx: 'auto',
+              mb: 2,
+              background: 'linear-gradient(135deg, #0284C7 0%, #7C3AED 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 8px 28px rgba(56, 189, 248, 0.35)',
+            }}
+          >
+            <AutoAwesome sx={{ fontSize: 34, color: '#fff' }} />
+          </Box>
+
+          <Chip
+            label="APP & WEB NEXT-GEN MESSENGER"
+            size="small"
+            sx={{
+              mb: 1.25,
+              fontWeight: 800,
+              fontSize: '0.68rem',
+              letterSpacing: '0.06em',
+              bgcolor: 'rgba(56, 189, 248, 0.14)',
+              color: '#38BDF8',
+            }}
+          />
+
+          <Typography variant="h5" fontWeight={900} sx={{ mb: 0.75 }}>
+            안녕하세요, {currentUser?.username || 'BEAM 유저'}님 👋
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            참여 중인 대화방 <strong>{rooms.length}개</strong> • 안 읽은 방{' '}
+            <strong style={{ color: '#F43F5E' }}>{unreadRoomsCount}개</strong> • 왼쪽에서 방을 선택하거나 아래 초연결 도구를 바로 실행하세요.
+          </Typography>
+
+          {/* 1초 퀵 런처 4대 카드 */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+              gap: 1.25,
+              mb: 3,
+              textAlign: 'left',
+            }}
+          >
+            <Paper
+              elevation={0}
+              onClick={() => setIsHandoffOpen(true)}
+              sx={{
+                p: 1.75,
+                borderRadius: 2.5,
+                cursor: 'pointer',
+                border: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { borderColor: '#38BDF8', bgcolor: 'rgba(56, 189, 248, 0.06)' },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <Devices sx={{ color: '#38BDF8', fontSize: 20 }} />
+                <Typography variant="body2" fontWeight={800}>
+                  📲 앱 ↔ 웹 0.1초 이어가기
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                설치·재인증 없이 QR 스캔으로 폰과 PC를 즉시 넘나드세요
+              </Typography>
+            </Paper>
+
+            <Paper
+              elevation={0}
+              onClick={() => setIsCloudDrawerOpen(true)}
+              sx={{
+                p: 1.75,
+                borderRadius: 2.5,
+                cursor: 'pointer',
+                border: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { borderColor: '#0EA5E9', bgcolor: 'rgba(14, 165, 233, 0.06)' },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <CloudDone sx={{ color: '#0EA5E9', fontSize: 20 }} />
+                <Typography variant="body2" fontWeight={800}>
+                  ☁️ 나만의 클라우드 서랍 (Alt+M)
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                계좌번호·할일·링크를 1초 만에 적어두고 대화방으로 전송
+              </Typography>
+            </Paper>
+
+            <Paper
+              elevation={0}
+              onClick={() => setIsSearchOpen(true)}
+              sx={{
+                p: 1.75,
+                borderRadius: 2.5,
+                cursor: 'pointer',
+                border: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { borderColor: '#A855F7', bgcolor: 'rgba(168, 85, 247, 0.06)' },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <Search sx={{ color: '#A855F7', fontSize: 20 }} />
+                <Typography variant="body2" fontWeight={800}>
+                  🔍 Cmd+K 옴니 통합 검색
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                모든 채팅방의 대화·링크·파일을 0.1초 만에 한 번에 찾기
+              </Typography>
+            </Paper>
+
+            <Paper
+              elevation={0}
+              onClick={() => setIsRemindersOpen(true)}
+              sx={{
+                p: 1.75,
+                borderRadius: 2.5,
+                cursor: 'pointer',
+                border: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { borderColor: '#F59E0B', bgcolor: 'rgba(245, 158, 11, 0.06)' },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <Alarm sx={{ color: '#F59E0B', fontSize: 20 }} />
+                <Typography variant="body2" fontWeight={800}>
+                  ⏰ 스누즈 리마인더 ({reminderCount})
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                바쁠 때 읽은 메시지를 30분 뒤 다시 알려주는 스마트 알림
+              </Typography>
+            </Paper>
+          </Box>
+
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => setIsShortcutHubOpen(true)}
+            sx={{ borderRadius: 5, textTransform: 'none', fontWeight: 700, px: 2 }}
+          >
+            ⌨️ BEAM 33대 킬러 기능 & 단축키 허브 보기 (Alt+/)
+          </Button>
+        </Box>
+
+        {/* 허브에서도 즉시 열리는 모달들 */}
+        <DeviceHandoffModal open={isHandoffOpen} onClose={() => setIsHandoffOpen(false)} />
+        <PersonalCloudDrawer open={isCloudDrawerOpen} onClose={() => setIsCloudDrawerOpen(false)} />
+        <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+        <ReminderModal open={isRemindersOpen} onClose={() => setIsRemindersOpen(false)} />
+        <ShortcutHelpModal
+          open={isShortcutHubOpen}
+          onClose={() => setIsShortcutHubOpen(false)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenCloudDrawer={() => setIsCloudDrawerOpen(true)}
+          onOpenReminders={() => setIsRemindersOpen(true)}
+        />
       </Box>
     );
   }
@@ -226,34 +411,28 @@ export function ChatWindow() {
         display: 'flex',
         flexDirection: 'column',
         bgcolor: 'background.default',
+        background: ROOM_VIBES[roomVibe]?.background || 'transparent',
+        transition: 'background 0.35s ease',
       }}
     >
-      {/* 채팅방 헤더 */}
+      {/* 채팅방 헤더 (모바일 웹·데스크톱 완벽 반응형 슬림 헤더) */}
       <ChatRoomHeader
         title={title || '채팅'}
         subtitle={currentRoom ? `${currentRoom.users?.length || 0}명 참여 중` : undefined}
         isOnline={currentConversation?.otherUser?.isOnline}
         typingUsers={typingUsers}
         onCatchUpClick={currentRoom ? () => setIsCatchUpOpen(true) : undefined}
-        onImportChatClick={currentRoom ? () => setIsImportOpen(true) : undefined}
-        onAiDigestClick={currentRoom ? () => setIsAiDigestOpen(true) : undefined}
         onVoiceCallClick={() => handleStartCall('VOICE')}
         onVideoCallClick={() => handleStartCall('VIDEO')}
-        onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
-        onSearchClick={() => setIsSearchOpen(true)}
-        onStarredVaultClick={() => setIsStarredVaultOpen(true)}
         isPrivacyMode={isPrivacyMode}
         onTogglePrivacyMode={() => setIsPrivacyMode(!isPrivacyMode)}
-        onSnapshotClick={() => setIsSnapshotOpen(true)}
-        onCloudDrawerClick={() => setIsCloudDrawerOpen(true)}
         onMentionCenterClick={() => setIsMentionCenterOpen(true)}
         mentionActionCount={mentionActionCount}
-        isFocusMode={focusState.isActive}
-        onFocusModeClick={() => setIsFocusModalOpen(true)}
-        onRoomVaultClick={() => setIsRoomVaultOpen(true)}
         onRemindersClick={() => setIsRemindersOpen(true)}
         reminderCount={reminderCount}
-        onShortcutHubClick={() => setIsShortcutHubOpen(true)}
+        onHandoffClick={() => setIsHandoffOpen(true)}
+        onSuperDockClick={() => setIsSuperDockOpen(true)}
+        isFocusMode={focusState.isActive}
       />
 
       {/* 스마트 딥포커스(집중 모드) 활성 배너 */}
@@ -526,6 +705,34 @@ export function ChatWindow() {
         onOpenRoomVault={() => setIsRoomVaultOpen(true)}
         onOpenReminders={() => setIsRemindersOpen(true)}
         onOpenSnapshot={() => setIsSnapshotOpen(true)}
+      />
+
+      {/* BEAM 앱 ↔ 웹 0.1초 기기 이어가기 모달 */}
+      <DeviceHandoffModal
+        open={isHandoffOpen}
+        onClose={() => setIsHandoffOpen(false)}
+        roomId={roomId}
+        roomName={title || '채팅방'}
+      />
+
+      {/* BEAM 슈퍼 도구함 & 대화방 공간 무드 테마 */}
+      <BeamSuperDock
+        open={isSuperDockOpen}
+        onClose={() => setIsSuperDockOpen(false)}
+        currentVibe={roomVibe}
+        onSelectVibe={handleSelectRoomVibe}
+        onHandoffClick={() => setIsHandoffOpen(true)}
+        onAiDigestClick={currentRoom ? () => setIsAiDigestOpen(true) : undefined}
+        onImportChatClick={currentRoom ? () => setIsImportOpen(true) : undefined}
+        onSnapshotClick={() => setIsSnapshotOpen(true)}
+        onRoomVaultClick={() => setIsRoomVaultOpen(true)}
+        onCloudDrawerClick={() => setIsCloudDrawerOpen(true)}
+        onMentionCenterClick={() => setIsMentionCenterOpen(true)}
+        onFocusModeClick={() => setIsFocusModalOpen(true)}
+        onRemindersClick={() => setIsRemindersOpen(true)}
+        onInviteClick={currentRoom ? () => setIsInviteOpen(true) : undefined}
+        onStarredVaultClick={() => setIsStarredVaultOpen(true)}
+        onSearchClick={() => setIsSearchOpen(true)}
       />
     </Box>
   );

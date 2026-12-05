@@ -3,28 +3,20 @@ import {
   Typography,
   IconButton,
   Badge,
+  Button,
   keyframes,
 } from '@mui/material';
 import {
-  MoreVert,
-  Info,
   Circle,
   Bolt,
   Call,
   Videocam,
-  QrCode2,
-  Search,
-  Star,
   VisibilityOff,
-  CameraAlt,
-  CloudDone,
   AlternateEmail,
-  NightsStay,
-  FolderSpecial,
   Alarm,
-  Keyboard,
+  Devices,
+  AutoAwesome,
 } from '@mui/icons-material';
-import { Button } from '@mui/material';
 import type { TypingIndicator } from '../../types';
 
 // 타이핑 점 애니메이션
@@ -74,28 +66,18 @@ interface ChatRoomHeaderProps {
   subtitle?: string;
   isOnline?: boolean;
   typingUsers?: TypingIndicator[];
-  onInfoClick?: () => void;
-  onMoreClick?: () => void;
   onCatchUpClick?: () => void;
-  onImportChatClick?: () => void;
-  onAiDigestClick?: () => void;
   onVoiceCallClick?: () => void;
   onVideoCallClick?: () => void;
-  onInviteClick?: () => void;
-  onSearchClick?: () => void;
-  onStarredVaultClick?: () => void;
   isPrivacyMode?: boolean;
   onTogglePrivacyMode?: () => void;
-  onSnapshotClick?: () => void;
-  onCloudDrawerClick?: () => void;
   onMentionCenterClick?: () => void;
   mentionActionCount?: number;
-  isFocusMode?: boolean;
-  onFocusModeClick?: () => void;
-  onRoomVaultClick?: () => void;
   onRemindersClick?: () => void;
   reminderCount?: number;
-  onShortcutHubClick?: () => void;
+  onHandoffClick?: () => void;
+  onSuperDockClick?: () => void;
+  isFocusMode?: boolean;
 }
 
 export function ChatRoomHeader({
@@ -103,51 +85,44 @@ export function ChatRoomHeader({
   subtitle,
   isOnline,
   typingUsers = [],
-  onInfoClick,
-  onMoreClick,
   onCatchUpClick,
-  onImportChatClick,
-  onAiDigestClick,
   onVoiceCallClick,
   onVideoCallClick,
-  onInviteClick,
-  onSearchClick,
-  onStarredVaultClick,
   isPrivacyMode,
   onTogglePrivacyMode,
-  onSnapshotClick,
-  onCloudDrawerClick,
   onMentionCenterClick,
   mentionActionCount = 0,
-  isFocusMode,
-  onFocusModeClick,
-  onRoomVaultClick,
   onRemindersClick,
   reminderCount = 0,
-  onShortcutHubClick,
+  onHandoffClick,
+  onSuperDockClick,
+  isFocusMode,
 }: ChatRoomHeaderProps) {
-  const typingUserName = typingUsers.length > 0
-    ? typingUsers.length === 1
-      ? typingUsers[0].username
-      : `${typingUsers.length}명`
-    : null;
+  const typingUserName =
+    typingUsers.length > 0
+      ? typingUsers.length === 1
+        ? typingUsers[0].username
+        : `${typingUsers.length}명`
+      : null;
 
   return (
     <Box
       sx={{
-        px: 2,
-        py: 1.5,
+        px: { xs: 1.5, sm: 2 },
+        py: 1.25,
         borderBottom: 1,
         borderColor: 'divider',
         bgcolor: 'background.paper',
         display: 'flex',
         alignItems: 'center',
-        gap: 1,
+        gap: 0.85,
+        backdropFilter: 'blur(12px)',
       }}
     >
-      <Box sx={{ flex: 1 }}>
-        <Box display="flex" alignItems="center" gap={1}>
-          <Typography variant="subtitle1" fontWeight="bold">
+      {/* 방 제목 & 상태 */}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box display="flex" alignItems="center" gap={0.75}>
+          <Typography variant="subtitle1" fontWeight={800} noWrap>
             {title}
           </Typography>
           {isOnline !== undefined && (
@@ -155,153 +130,143 @@ export function ChatRoomHeader({
               sx={{
                 fontSize: 8,
                 color: isOnline ? 'success.main' : 'text.disabled',
+                flexShrink: 0,
               }}
             />
+          )}
+          {isFocusMode && (
+            <Typography
+              variant="caption"
+              sx={{
+                px: 0.75,
+                py: 0.1,
+                borderRadius: 1,
+                bgcolor: 'rgba(139, 92, 246, 0.2)',
+                color: '#A78BFA',
+                fontWeight: 800,
+                fontSize: '0.64rem',
+                flexShrink: 0,
+              }}
+            >
+              🌙 집중
+            </Typography>
           )}
         </Box>
         {typingUserName ? (
           <Typography
             variant="caption"
             color="primary"
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-            }}
+            sx={{ display: 'flex', alignItems: 'center' }}
           >
             {typingUserName}님이 입력 중
             <TypingDots />
           </Typography>
         ) : subtitle ? (
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" noWrap display="block">
             {subtitle}
           </Typography>
         ) : null}
       </Box>
 
-      {/* 카카오톡 대화 1초 가져오기 버튼 */}
-      {onImportChatClick && (
-        <Button
-          size="small"
-          variant="outlined"
-          color="secondary"
-          onClick={onImportChatClick}
-          sx={{
-            borderRadius: 5,
-            px: 1.3,
-            py: 0.3,
-            fontSize: '0.75rem',
-            fontWeight: 'bold',
-            textTransform: 'none',
-            bgcolor: 'rgba(254, 229, 0, 0.08)',
-            color: '#FEE500',
-            border: '1px solid rgba(254, 229, 0, 0.4)',
-            '&:hover': {
-              bgcolor: 'rgba(254, 229, 0, 0.2)',
-            },
-          }}
-        >
-          📥 카톡 불러오기
-        </Button>
-      )}
-
-      {/* AI 3줄 요약 & 액션 버튼 */}
-      {onAiDigestClick && (
-        <Button
-          size="small"
-          variant="outlined"
-          onClick={onAiDigestClick}
-          sx={{
-            borderRadius: 5,
-            px: 1.3,
-            py: 0.3,
-            fontSize: '0.78rem',
-            fontWeight: 'bold',
-            textTransform: 'none',
-            bgcolor: 'rgba(168, 85, 247, 0.1)',
-            color: '#c084fc',
-            border: '1px solid rgba(168, 85, 247, 0.4)',
-            '&:hover': {
-              bgcolor: 'rgba(168, 85, 247, 0.25)',
-            },
-          }}
-        >
-          ✨ AI 3줄 요약
-        </Button>
-      )}
-
-      {/* 3초 AI 캐치업 버튼 */}
+      {/* 3초 AI 캐치업 */}
       {onCatchUpClick && (
         <Button
           size="small"
           variant="outlined"
           color="primary"
-          startIcon={<Bolt sx={{ color: '#FFD700' }} />}
+          startIcon={<Bolt sx={{ color: '#FBBF24' }} />}
           onClick={onCatchUpClick}
           sx={{
             borderRadius: 5,
-            px: 1.5,
-            py: 0.3,
-            fontSize: '0.78rem',
-            fontWeight: 'bold',
+            px: { xs: 1, sm: 1.4 },
+            py: 0.35,
+            fontSize: '0.74rem',
+            fontWeight: 800,
             textTransform: 'none',
+            whiteSpace: 'nowrap',
             bgcolor: 'rgba(36, 161, 222, 0.08)',
             border: '1px solid rgba(36, 161, 222, 0.35)',
-            '&:hover': {
-              bgcolor: 'rgba(36, 161, 222, 0.2)',
-            },
+            '&:hover': { bgcolor: 'rgba(36, 161, 222, 0.2)' },
           }}
         >
-          3초 캐치업
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+            3초 캐치업
+          </Box>
+          <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+            캐치업
+          </Box>
         </Button>
       )}
 
-      {/* 실시간 음성/영상 통화 버튼 */}
-      {onVoiceCallClick && (
-        <IconButton
-          size="small"
-          onClick={onVoiceCallClick}
-          title="보이스 라이브 (음성통화)"
-          sx={{ color: '#24A1DE', bgcolor: 'rgba(36, 161, 222, 0.1)', '&:hover': { bgcolor: 'rgba(36, 161, 222, 0.25)' } }}
-        >
-          <Call fontSize="small" />
-        </IconButton>
-      )}
-      {onVideoCallClick && (
-        <IconButton
-          size="small"
-          onClick={onVideoCallClick}
-          title="페이스 라이브 (영상통화)"
-          sx={{ color: '#00C49F', bgcolor: 'rgba(0, 196, 159, 0.1)', '&:hover': { bgcolor: 'rgba(0, 196, 159, 0.25)' } }}
-        >
-          <Videocam fontSize="small" />
-        </IconButton>
-      )}
+      {/* 데스크톱 빠른 통화 & 앱↔웹 이어가기 */}
+      <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.6 }}>
+        {onVoiceCallClick && (
+          <IconButton
+            size="small"
+            onClick={onVoiceCallClick}
+            title="보이스 라이브 (음성통화)"
+            sx={{ color: '#24A1DE', bgcolor: 'rgba(36, 161, 222, 0.1)', '&:hover': { bgcolor: 'rgba(36, 161, 222, 0.25)' } }}
+          >
+            <Call fontSize="small" />
+          </IconButton>
+        )}
+        {onVideoCallClick && (
+          <IconButton
+            size="small"
+            onClick={onVideoCallClick}
+            title="페이스 라이브 (영상통화)"
+            sx={{ color: '#00C49F', bgcolor: 'rgba(0, 196, 159, 0.1)', '&:hover': { bgcolor: 'rgba(0, 196, 159, 0.25)' } }}
+          >
+            <Videocam fontSize="small" />
+          </IconButton>
+        )}
+        {onHandoffClick && (
+          <IconButton
+            size="small"
+            onClick={onHandoffClick}
+            title="BEAM 앱 ↔ 웹 0.1초 기기 이어가기 (QR 핸드오프)"
+            sx={{ color: '#38BDF8', bgcolor: 'rgba(56, 189, 248, 0.12)', '&:hover': { bgcolor: 'rgba(56, 189, 248, 0.25)' } }}
+          >
+            <Devices fontSize="small" />
+          </IconButton>
+        )}
+        {onMentionCenterClick && (
+          <IconButton
+            size="small"
+            onClick={onMentionCenterClick}
+            title="스마트 @멘션 & 미결 액션 인박스"
+            sx={{ color: '#F43F5E', bgcolor: 'rgba(244, 63, 94, 0.12)', '&:hover': { bgcolor: 'rgba(244, 63, 94, 0.25)' } }}
+          >
+            <Badge
+              badgeContent={mentionActionCount}
+              color="error"
+              max={99}
+              sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
+            >
+              <AlternateEmail fontSize="small" />
+            </Badge>
+          </IconButton>
+        )}
+        {onRemindersClick && (
+          <IconButton
+            size="small"
+            onClick={onRemindersClick}
+            title="스마트 스누즈 리마인더 센터 (Alt+R)"
+            sx={{ color: '#0284C7', bgcolor: 'rgba(2, 132, 199, 0.12)', '&:hover': { bgcolor: 'rgba(2, 132, 199, 0.25)' } }}
+          >
+            <Badge
+              badgeContent={reminderCount}
+              color="warning"
+              max={99}
+              sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
+            >
+              <Alarm fontSize="small" />
+            </Badge>
+          </IconButton>
+        )}
+      </Box>
 
-      {/* 1초 초대 QR / 딥링크 버튼 */}
-      {onInviteClick && (
-        <IconButton
-          size="small"
-          onClick={onInviteClick}
-          title="1초 초대 QR & 링크"
-          sx={{ color: '#FEE500', bgcolor: 'rgba(254, 229, 0, 0.1)', '&:hover': { bgcolor: 'rgba(254, 229, 0, 0.25)' } }}
-        >
-          <QrCode2 fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 1초 안심 대화 캡처 & 자동 모자이크 버튼 */}
-      {onSnapshotClick && (
-        <IconButton
-          size="small"
-          onClick={onSnapshotClick}
-          title="1초 안심 대화 캡처 & 개인정보 자동 모자이크"
-          sx={{ color: '#38BDF8', bgcolor: 'rgba(56, 189, 248, 0.12)', '&:hover': { bgcolor: 'rgba(56, 189, 248, 0.25)' } }}
-        >
-          <CameraAlt fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 프라이버시 실드 (쇼울더 서핑 방지 블러 모드 - Alt+B) */}
+      {/* 프라이버시 실드 (항상 접근 가능 - Alt+B) */}
       {onTogglePrivacyMode && (
         <IconButton
           size="small"
@@ -317,126 +282,36 @@ export function ChatRoomHeader({
         </IconButton>
       )}
 
-      {/* 스마트 딥포커스 & 부재중 자동 응답기 버튼 (Alt+D) */}
-      {onFocusModeClick && (
-        <IconButton
+      {/* BEAM 슈퍼 도구함 (App & Web 통합 런처) */}
+      {onSuperDockClick && (
+        <Button
           size="small"
-          onClick={onFocusModeClick}
-          title="스마트 딥포커스 & 부재중 자동 응답기 (Alt+D)"
+          variant="contained"
+          startIcon={<AutoAwesome sx={{ fontSize: '15px !important' }} />}
+          onClick={onSuperDockClick}
           sx={{
-            color: isFocusMode ? '#fff' : '#A78BFA',
-            bgcolor: isFocusMode ? '#6D28D9' : 'rgba(167, 139, 250, 0.14)',
-            '&:hover': { bgcolor: isFocusMode ? '#5B21B6' : 'rgba(167, 139, 250, 0.28)' },
+            borderRadius: 5,
+            px: { xs: 1.2, sm: 1.5 },
+            py: 0.4,
+            fontSize: '0.74rem',
+            fontWeight: 800,
+            textTransform: 'none',
+            whiteSpace: 'nowrap',
+            background: 'linear-gradient(135deg, #0284C7 0%, #7C3AED 100%)',
+            boxShadow: '0 2px 10px rgba(124, 58, 237, 0.35)',
+            '&:hover': {
+              background: 'linear-gradient(135deg, #0369A1 0%, #6D28D9 100%)',
+            },
           }}
         >
-          <NightsStay fontSize="small" />
-        </IconButton>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+            BEAM 도구함
+          </Box>
+          <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+            도구함
+          </Box>
+        </Button>
       )}
-
-      {/* 스마트 @멘션 & 미결 액션 인박스 버튼 */}
-      {onMentionCenterClick && (
-        <IconButton
-          size="small"
-          onClick={onMentionCenterClick}
-          title="스마트 @멘션 & 미결 액션 인박스 (나를 호출한 메시지 / 투표 / 정산)"
-          sx={{ color: '#F43F5E', bgcolor: 'rgba(244, 63, 94, 0.12)', '&:hover': { bgcolor: 'rgba(244, 63, 94, 0.25)' } }}
-        >
-          <Badge
-            badgeContent={mentionActionCount}
-            color="error"
-            max={99}
-            sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
-          >
-            <AlternateEmail fontSize="small" />
-          </Badge>
-        </IconButton>
-      )}
-
-      {/* 1초 나만의 클라우드 서랍 (나와의 채팅 - Alt+M) */}
-      {onCloudDrawerClick && (
-        <IconButton
-          size="small"
-          onClick={onCloudDrawerClick}
-          title="나만의 클라우드 서랍 (나와의 채팅 1초 퀵 메모 & 공유 - Alt+M)"
-          sx={{ color: '#0EA5E9', bgcolor: 'rgba(14, 165, 233, 0.12)', '&:hover': { bgcolor: 'rgba(14, 165, 233, 0.25)' } }}
-        >
-          <CloudDone fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 무료 무제한 방 서랍 & 1초 회의록/백업 익스포터 (Alt+G) */}
-      {onRoomVaultClick && (
-        <IconButton
-          size="small"
-          onClick={onRoomVaultClick}
-          title="무료 무제한 방 서랍 (사진/파일/링크/코드 모아보기 & 마크다운 백업 - Alt+G)"
-          sx={{ color: '#F97316', bgcolor: 'rgba(249, 115, 22, 0.12)', '&:hover': { bgcolor: 'rgba(249, 115, 22, 0.25)' } }}
-        >
-          <FolderSpecial fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 나만의 별표 메시지 & 메모 금고 버튼 */}
-      {onStarredVaultClick && (
-        <IconButton
-          size="small"
-          onClick={onStarredVaultClick}
-          title="나만의 별표 메시지 & 메모 금고"
-          sx={{ color: '#F59E0B', bgcolor: 'rgba(245, 158, 11, 0.12)', '&:hover': { bgcolor: 'rgba(245, 158, 11, 0.25)' } }}
-        >
-          <Star fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 스마트 스누즈 리마인더 센터 (Alt+R) */}
-      {onRemindersClick && (
-        <IconButton
-          size="small"
-          onClick={onRemindersClick}
-          title="스마트 메시지 스누즈 & 리마인더 센터 (Alt+R)"
-          sx={{ color: '#0284C7', bgcolor: 'rgba(2, 132, 199, 0.12)', '&:hover': { bgcolor: 'rgba(2, 132, 199, 0.25)' } }}
-        >
-          <Badge
-            badgeContent={reminderCount}
-            color="warning"
-            max={99}
-            sx={{ '& .MuiBadge-badge': { fontSize: '0.62rem', height: 15, minWidth: 15 } }}
-          >
-            <Alarm fontSize="small" />
-          </Badge>
-        </IconButton>
-      )}
-
-      {/* 파워유저 단축키 & 킬러 기능 허브 (Alt+/) */}
-      {onShortcutHubClick && (
-        <IconButton
-          size="small"
-          onClick={onShortcutHubClick}
-          title="파워유저 단축키 & 킬러 기능 커맨드 허브 (Alt+/)"
-          sx={{ color: '#94A3B8', bgcolor: 'rgba(148, 163, 184, 0.12)', '&:hover': { bgcolor: 'rgba(148, 163, 184, 0.25)' } }}
-        >
-          <Keyboard fontSize="small" />
-        </IconButton>
-      )}
-
-      {/* 옴니 통합 검색 (Cmd+K) 버튼 */}
-      {onSearchClick && (
-        <IconButton
-          size="small"
-          onClick={onSearchClick}
-          title="통합 메시지 검색 (Cmd+K)"
-          sx={{ color: '#E0E0E0', bgcolor: 'rgba(255, 255, 255, 0.08)', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.2)' } }}
-        >
-          <Search fontSize="small" />
-        </IconButton>
-      )}
-
-      <IconButton size="small" onClick={onInfoClick}>
-        <Info />
-      </IconButton>
-      <IconButton size="small" onClick={onMoreClick}>
-        <MoreVert />
-      </IconButton>
     </Box>
   );
 }
