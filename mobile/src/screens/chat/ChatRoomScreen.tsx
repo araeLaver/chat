@@ -504,7 +504,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
             onPress={() => {
               Share.share({
                 title: 'BEAM 앱↔웹 0.1초 기기 이어가기',
-                message: `📲 BEAM 대화방 [${roomName || '대화방'}] PC 웹에서 1초 만에 이어보기:\nhttps://rhode-comp-ultimately-scholars.trycloudflare.com/join/${roomId}`,
+                message: `📲 BEAM 대화방 [${roomName || '대화방'}] PC 웹에서 1초 만에 이어보기:\nhttps://critics-alert-fathers-sudden.trycloudflare.com/join/${roomId}`,
               }).catch(() => {});
             }}>
             <Text style={[styles.filterChipText, {color: '#059669', fontWeight: '800'}]}>📲 PC이어가기</Text>
