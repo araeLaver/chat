@@ -25,6 +25,7 @@ import {MessageInput} from '../../components/chat/MessageInput';
 import {TypingIndicator} from '../../components/common/TypingIndicator';
 import {CatchUpModal} from '../../components/chat/CatchUpModal';
 import type {ChatMessage} from '../../types';
+import {PROD_API_BASE_URL} from '../../config/endpoints';
 
 type Props = NativeStackScreenProps<ChatStackParamList, 'ChatRoom'>;
 
@@ -504,7 +505,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
             onPress={() => {
               Share.share({
                 title: 'BEAM 앱↔웹 0.1초 기기 이어가기',
-                message: `📲 BEAM 대화방 [${roomName || '대화방'}] PC 웹에서 1초 만에 이어보기:\nhttps://critics-alert-fathers-sudden.trycloudflare.com/join/${roomId}`,
+                message: `📲 BEAM 대화방 [${roomName || '대화방'}] PC 웹에서 1초 만에 이어보기:\n${PROD_API_BASE_URL}/join/${roomId}`,
               }).catch(() => {});
             }}>
             <Text style={[styles.filterChipText, {color: '#059669', fontWeight: '800'}]}>📲 PC이어가기</Text>

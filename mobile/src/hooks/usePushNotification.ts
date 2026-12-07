@@ -6,6 +6,14 @@ import messaging, {
 import {devicesApi} from '../api';
 import {useAuthStore} from '../stores/authStore';
 
+function getSafeMessaging() {
+  try {
+    return messaging();
+  } catch {
+    return null;
+  }
+}
+
 export function usePushNotification() {
   const {isAuthenticated} = useAuthStore();
 
@@ -71,7 +79,9 @@ export function usePushNotification() {
 
   // Handle foreground messages
   useEffect(() => {
-    const unsubscribe = messaging().onMessage(
+    const msg = getSafeMessaging();
+    if (!msg) return;
+    const unsubscribe = msg.onMessage(
       async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
         console.log('Foreground message:', remoteMessage);
 
@@ -90,7 +100,9 @@ export function usePushNotification() {
 
   // Handle background/quit messages when app is opened
   useEffect(() => {
-    messaging()
+    const msg = getSafeMessaging();
+    if (!msg) return;
+    msg
       .getInitialNotification()
       .then((remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
         if (remoteMessage) {
@@ -100,9 +112,10 @@ export function usePushNotification() {
           );
           handleNotificationNavigation(remoteMessage);
         }
-      });
+      })
+      .catch(() => {});
 
-    const unsubscribe = messaging().onNotificationOpenedApp(
+    const unsubscribe = msg.onNotificationOpenedApp(
       (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
         console.log('App opened from background by notification:', remoteMessage);
         handleNotificationNavigation(remoteMessage);
@@ -114,7 +127,9 @@ export function usePushNotification() {
 
   // Handle token refresh
   useEffect(() => {
-    const unsubscribe = messaging().onTokenRefresh(async (newToken: string) => {
+    const msg = getSafeMessaging();
+    if (!msg) return;
+    const unsubscribe = msg.onTokenRefresh(async (newToken: string) => {
       console.log('FCM Token refreshed:', newToken);
       if (isAuthenticated) {
         try {
