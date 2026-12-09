@@ -23,7 +23,7 @@ function App(): React.JSX.Element {
         <NavigationContainer>
           <StatusBar
             barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-            backgroundColor={isDarkMode ? '#1e1e1e' : '#ffffff'}
+            translucent
           />
           <RootNavigator />
         </NavigationContainer>

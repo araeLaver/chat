@@ -41,8 +41,8 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="beam" />
         </intent-filter>
-        <!-- App Links for https://beam.chat/join -->
-        <intent-filter android:autoVerify="true">
+        <!-- Web Link Intent Filter for https://beam.chat/join (enable autoVerify once assetlinks.json is hosted) -->
+        <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
