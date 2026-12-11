@@ -1,20 +1,38 @@
 import apiClient from './axios';
 import type {ChatRoom, CreateRoomRequest, RoomListResponse, CatchUpData} from '../types';
 
+function normalizeRoom(raw: any): ChatRoom {
+  if (!raw) return raw;
+  return {
+    ...raw,
+    id: String(raw.id ?? raw.roomId ?? ''),
+    roomId: raw.roomId ?? raw.id,
+    name: raw.name ?? raw.roomName ?? '대화방',
+    roomName: raw.roomName ?? raw.name ?? '대화방',
+    memberCount: raw.memberCount ?? raw.currentMembers ?? 1,
+    unreadCount: raw.unreadCount ?? 0,
+  };
+}
+
 export const roomsApi = {
   getRooms: async (): Promise<RoomListResponse> => {
-    const response = await apiClient.get<RoomListResponse>('/api/v1/rooms');
-    return response.data;
+    const response = await apiClient.get<any>('/api/v1/rooms');
+    const data = response.data;
+    const rawList = Array.isArray(data) ? data : data?.rooms || [];
+    return {
+      rooms: rawList.map(normalizeRoom),
+      totalCount: data?.totalCount ?? rawList.length,
+    };
   },
 
   getRoom: async (roomId: string): Promise<ChatRoom> => {
-    const response = await apiClient.get<ChatRoom>(`/api/v1/rooms/${roomId}`);
-    return response.data;
+    const response = await apiClient.get<any>(`/api/v1/rooms/${roomId}`);
+    return normalizeRoom(response.data);
   },
 
   createRoom: async (data: CreateRoomRequest): Promise<ChatRoom> => {
-    const response = await apiClient.post<ChatRoom>('/api/v1/rooms', data);
-    return response.data;
+    const response = await apiClient.post<any>('/api/v1/rooms', data);
+    return normalizeRoom(response.data);
   },
 
   joinRoom: async (roomId: string): Promise<void> => {

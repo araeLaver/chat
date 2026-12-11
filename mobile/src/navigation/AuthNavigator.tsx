@@ -15,9 +15,9 @@ export function AuthNavigator() {
     <Stack.Navigator
       screenOptions={{
         headerStyle: {
-          backgroundColor: '#FEE500', // KakaoTalk yellow
+          backgroundColor: '#0B1120',
         },
-        headerTintColor: '#3C1E1E',
+        headerTintColor: '#F8FAFC',
         headerTitleStyle: {
           fontWeight: 'bold',
         },
