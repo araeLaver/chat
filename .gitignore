@@ -127,3 +127,8 @@ mobile/android/local.properties
 *.keystore
 mobile/android/app/build/
 mobile/android/.gradle/
+
+# iOS CocoaPods & local env
+mobile/ios/Pods/
+mobile/ios/.xcode.env.local
+mobile/ios/build/
