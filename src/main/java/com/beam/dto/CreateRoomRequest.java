@@ -21,7 +21,7 @@ public class CreateRoomRequest {
 
     @Min(value = 1, message = "최소 인원은 1명입니다")
     @Max(value = 100000, message = "최대 인원은 100,000명입니다")
-    private Integer maxMembers = 1000;
+    private Integer maxMembers = 100;
 
     @Size(max = 50, message = "핸들은 50자를 초과할 수 없습니다")
     private String handle;
