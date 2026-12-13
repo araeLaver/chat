@@ -447,6 +447,8 @@
 					"-lc++",
 					"$(inherited)",
 				);
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4WDYTV39Z9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.beam.chat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BEAM.app/BEAM";
@@ -471,6 +473,8 @@
 					"-lc++",
 					"$(inherited)",
 				);
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4WDYTV39Z9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.beam.chat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BEAM.app/BEAM";
@@ -497,6 +501,8 @@
 					"-ObjC",
 					"-lc++",
 				);
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4WDYTV39Z9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.beam.chat;
 				PRODUCT_NAME = BEAM;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -524,6 +530,8 @@
 					"-ObjC",
 					"-lc++",
 				);
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4WDYTV39Z9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.beam.chat;
 				PRODUCT_NAME = BEAM;
 				SWIFT_VERSION = 5.0;
