@@ -1,14 +1,23 @@
 import {useEffect, useCallback} from 'react';
-import {Platform, Alert, Linking} from 'react-native';
-import messaging, {
-  FirebaseMessagingTypes,
-} from '@react-native-firebase/messaging';
+import {Alert} from 'react-native';
+import type {FirebaseMessagingTypes} from '@react-native-firebase/messaging';
 import {devicesApi} from '../api';
 import {useAuthStore} from '../stores/authStore';
 
-function getSafeMessaging() {
+function getSafeMessagingModule(): any {
   try {
-    return messaging();
+    const mod = require('@react-native-firebase/messaging');
+    return mod?.default || mod || null;
+  } catch {
+    return null;
+  }
+}
+
+function getSafeMessaging(): any {
+  try {
+    const mod = getSafeMessagingModule();
+    if (!mod) return null;
+    return mod();
   } catch {
     return null;
   }
@@ -19,10 +28,13 @@ export function usePushNotification() {
 
   const requestPermission = useCallback(async () => {
     try {
-      const authStatus = await messaging().requestPermission();
+      const mod = getSafeMessagingModule();
+      const msg = getSafeMessaging();
+      if (!mod || !msg) return false;
+      const authStatus = await msg.requestPermission();
       const enabled =
-        authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-        authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+        authStatus === mod.AuthorizationStatus?.AUTHORIZED ||
+        authStatus === mod.AuthorizationStatus?.PROVISIONAL;
 
       if (!enabled) {
         console.log('Push notification permission denied');
@@ -32,18 +44,20 @@ export function usePushNotification() {
       console.log('Push notification permission granted');
       return true;
     } catch (error) {
-      console.error('Failed to request permission:', error);
+      console.log('Push notification skipped (Firebase not configured)');
       return false;
     }
   }, []);
 
   const getToken = useCallback(async (): Promise<string | null> => {
     try {
-      const token = await messaging().getToken();
+      const msg = getSafeMessaging();
+      if (!msg) return null;
+      const token = await msg.getToken();
       console.log('FCM Token:', token);
       return token;
     } catch (error) {
-      console.error('Failed to get FCM token:', error);
+      console.log('FCM token skipped (Firebase not configured)');
       return null;
     }
   }, []);
