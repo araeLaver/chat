@@ -7,9 +7,9 @@
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
   self.moduleName = @"BeamMobile";
-  // You can add your custom initial props in the dictionary below.
-  // They will be passed down to the ViewController used by React Native.
   self.initialProps = @{};
+  // iOS 27 UIScene lifecycle: defer UIWindow creation to SceneDelegate
+  self.automaticallyLoadReactNativeWindow = NO;
 
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
 }
@@ -51,13 +51,18 @@ willConnectToSession:(UISceneSession *)session
   }
   UIWindowScene *windowScene = (UIWindowScene *)scene;
   AppDelegate *appDelegate = (AppDelegate *)[UIApplication sharedApplication].delegate;
-  UIWindow *window = appDelegate.window;
-  if (window) {
-    window.windowScene = windowScene;
-    window.frame = windowScene.coordinateSpace.bounds;
-    self.window = window;
-    [self.window makeKeyAndVisible];
-  }
+
+  UIView *rootView = [appDelegate.rootViewFactory viewWithModuleName:appDelegate.moduleName
+                                                   initialProperties:appDelegate.initialProps
+                                                       launchOptions:nil];
+  UIViewController *rootViewController = [appDelegate createRootViewController];
+  [appDelegate setRootView:rootView toRootViewController:rootViewController];
+
+  UIWindow *window = [[UIWindow alloc] initWithWindowScene:windowScene];
+  window.rootViewController = rootViewController;
+  self.window = window;
+  appDelegate.window = window;
+  [window makeKeyAndVisible];
 }
 
 @end

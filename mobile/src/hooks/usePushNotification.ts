@@ -1,10 +1,13 @@
 import {useEffect, useCallback} from 'react';
-import {Alert} from 'react-native';
+import {Alert, NativeModules} from 'react-native';
 import type {FirebaseMessagingTypes} from '@react-native-firebase/messaging';
 import {devicesApi} from '../api';
 import {useAuthStore} from '../stores/authStore';
 
 function getSafeMessagingModule(): any {
+  if (!NativeModules?.RNFBAppModule || !NativeModules?.RNFBMessagingModule) {
+    return null;
+  }
   try {
     const mod = require('@react-native-firebase/messaging');
     return mod?.default || mod || null;
