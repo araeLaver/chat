@@ -22,6 +22,7 @@ export function normalizeFriend(raw: any): Friend {
     friendId,
     username: String(raw?.username ?? 'unknown'),
     displayName: raw?.displayName ?? raw?.username ?? '사용자',
+    phoneNumber: raw?.phoneNumber ?? undefined,
     profileImage: raw?.profileImage ?? undefined,
     status: raw?.status ?? 'ACCEPTED',
     createdAt: raw?.friendsSince ?? raw?.createdAt ?? '',

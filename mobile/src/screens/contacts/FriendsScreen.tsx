@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   TextInput,
   Alert,
+  Linking,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {friendsApi, roomsApi} from '../../api';
@@ -134,6 +135,7 @@ export function FriendsScreen() {
         params: {
           roomId: String(room.id),
           roomName: room.name || label,
+          phoneNumber: friend.phoneNumber,
         },
       });
     } catch (error: any) {
@@ -187,6 +189,19 @@ export function FriendsScreen() {
     },
   );
 
+  const handleCallFriend = async (friend: Friend) => {
+    const cleaned = (friend.phoneNumber || '').replace(/[^0-9+*#]/g, '');
+    if (!cleaned) {
+      Alert.alert('전화번호 없음', '상대방의 전화번호가 등록되어 있지 않습니다.');
+      return;
+    }
+    try {
+      await Linking.openURL(`tel:${cleaned}`);
+    } catch {
+      Alert.alert('전화 연결 실패', '전화 앱을 열지 못했습니다.');
+    }
+  };
+
   const renderFriend = ({item}: {item: Friend}) => (
     <TouchableOpacity
       style={styles.friendItem}
@@ -200,8 +215,17 @@ export function FriendsScreen() {
         <Text style={styles.friendName}>
           {item.displayName || item.username}
         </Text>
-        <Text style={styles.friendUsername}>@{item.username}</Text>
+        <Text style={styles.friendUsername}>
+          @{item.username}{item.phoneNumber ? ` · ${item.phoneNumber}` : ''}
+        </Text>
       </View>
+      {item.phoneNumber ? (
+        <TouchableOpacity
+          style={styles.callBadge}
+          onPress={() => handleCallFriend(item)}>
+          <Text style={styles.callBadgeText}>📞</Text>
+        </TouchableOpacity>
+      ) : null}
       <View style={styles.chatBadge}>
         <Text style={styles.chatBadgeText}>대화</Text>
       </View>
@@ -462,6 +486,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
+  },
+  callBadge: {
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    marginRight: 6,
+  },
+  callBadgeText: {
+    fontSize: 13,
   },
   chatBadgeText: {
     color: '#0284C7',

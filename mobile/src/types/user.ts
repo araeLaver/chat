@@ -3,6 +3,7 @@ export interface Friend {
   friendId: number;
   username: string;
   displayName?: string;
+  phoneNumber?: string;
   profileImage?: string;
   status: 'PENDING' | 'ACCEPTED' | 'BLOCKED';
   createdAt: string;

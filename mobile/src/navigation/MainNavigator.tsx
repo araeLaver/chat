@@ -15,7 +15,7 @@ export type MainTabParamList = {
 
 export type ChatStackParamList = {
   ChatList: undefined;
-  ChatRoom: {roomId: string; roomName: string};
+  ChatRoom: {roomId: string; roomName: string; phoneNumber?: string};
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -83,7 +83,7 @@ export function MainNavigator() {
       <Tab.Screen
         name="ChatTab"
         component={ChatNavigator}
-        options={{headerShown: false, tabBarLabel: '채널·채팅'}}
+        options={{headerShown: false, tabBarLabel: '채팅'}}
       />
       <Tab.Screen
         name="FriendsTab"
@@ -93,7 +93,7 @@ export function MainNavigator() {
       <Tab.Screen
         name="SettingsTab"
         component={SettingsScreen}
-        options={{title: '설정·보안', tabBarLabel: '설정'}}
+        options={{title: '설정', tabBarLabel: '설정'}}
       />
     </Tab.Navigator>
   );
