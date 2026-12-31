@@ -151,6 +151,19 @@ export function ChatListScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.quickActionBar}>
+        <TouchableOpacity
+          style={styles.quickActionBtn}
+          onPress={() => setIsCreateVisible(true)}>
+          <Text style={styles.quickActionText}>💬 새 채팅방</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.quickActionBtn, styles.quickActionSecondary]}
+          onPress={() => (navigation as any).navigate('FriendsTab')}>
+          <Text style={styles.quickActionSecondaryText}>👥 친구 · 전화</Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
         data={rooms}
         renderItem={renderRoom}
@@ -234,6 +247,37 @@ const styles = StyleSheet.create({
   },
   list: {
     flexGrow: 1,
+  },
+  quickActionBar: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+    backgroundColor: '#F8FAFC',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  quickActionBtn: {
+    flex: 1,
+    backgroundColor: '#24A1DE',
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  quickActionText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  quickActionSecondary: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  quickActionSecondaryText: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '600',
   },
   roomItem: {
     flexDirection: 'row',

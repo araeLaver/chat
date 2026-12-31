@@ -257,6 +257,18 @@ export function ChatRoomScreen({route, navigation}: Props) {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>첫 메시지를 보내 대화를 시작해 보세요</Text>
+            <View style={styles.starterRow}>
+              <TouchableOpacity
+                style={styles.starterChip}
+                onPress={() => handleSend('안녕하세요 👋')}>
+                <Text style={styles.starterChipText}>안녕하세요 👋</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.starterChip}
+                onPress={() => handleSend('지금 통화 가능하세요? 📞')}>
+                <Text style={styles.starterChipText}>지금 통화 가능하세요? 📞</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         }
       />
@@ -348,6 +360,27 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 14,
     color: '#64748B',
+    marginBottom: 14,
+  },
+  starterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  starterChip: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  starterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0F172A',
   },
   modalOverlay: {
     flex: 1,
