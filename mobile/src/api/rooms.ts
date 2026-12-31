@@ -16,7 +16,7 @@ function normalizeRoom(raw: any): ChatRoom {
 
 export const roomsApi = {
   getRooms: async (): Promise<RoomListResponse> => {
-    const response = await apiClient.get<any>('/api/v1/rooms');
+    const response = await apiClient.get<any>('/api/v1/rooms/my-rooms');
     const data = response.data;
     const rawList = Array.isArray(data) ? data : data?.rooms || [];
     return {

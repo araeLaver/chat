@@ -27,7 +27,9 @@ export interface CreateRoomRequest {
   roomName: string;
   description?: string;
   isPrivate?: boolean;
+  roomType?: 'PUBLIC' | 'PRIVATE' | 'SECRET';
   maxUsers?: number;
+  maxMembers?: number;
 }
 
 export interface JoinRoomRequest {

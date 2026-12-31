@@ -9,20 +9,20 @@ export const friendsApi = {
   },
 
   // 친구 요청 보내기
-  sendFriendRequest: async (userId: number): Promise<void> => {
-    await apiClient.post('/api/friends/request', { targetUserId: userId });
+  sendFriendRequest: async (friendId: number): Promise<void> => {
+    await apiClient.post('/api/friends/request', { friendId });
   },
 
   // 받은 친구 요청 목록
   getReceivedRequests: async (): Promise<FriendRequest[]> => {
     const response = await apiClient.get<FriendRequest[]>('/api/friends/requests/received');
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   // 보낸 친구 요청 목록
   getSentRequests: async (): Promise<FriendRequest[]> => {
     const response = await apiClient.get<FriendRequest[]>('/api/friends/requests/sent');
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   // 친구 요청 개수 조회
@@ -32,13 +32,13 @@ export const friendsApi = {
   },
 
   // 친구 요청 수락
-  acceptFriendRequest: async (requestId: number): Promise<void> => {
-    await apiClient.post('/api/friends/accept', { requestId });
+  acceptFriendRequest: async (requesterId: number): Promise<void> => {
+    await apiClient.post('/api/friends/accept', { requesterId });
   },
 
   // 친구 요청 거절
-  rejectFriendRequest: async (requestId: number): Promise<void> => {
-    await apiClient.post('/api/friends/reject', { requestId });
+  rejectFriendRequest: async (requesterId: number): Promise<void> => {
+    await apiClient.post('/api/friends/reject', { requesterId });
   },
 
   // 친구 삭제
@@ -48,14 +48,14 @@ export const friendsApi = {
 
   // 친구 차단
   blockFriend: async (userId: number): Promise<void> => {
-    await apiClient.post('/api/friends/block', { targetUserId: userId });
+    await apiClient.post('/api/friends/block', { userId });
   },
 
   // 사용자 검색
   searchUsers: async (query: string): Promise<UserSearchResult[]> => {
     const response = await apiClient.get<UserSearchResult[]>('/api/friends/search', {
-      params: { keyword: query },
+      params: { query },
     });
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   },
 };
