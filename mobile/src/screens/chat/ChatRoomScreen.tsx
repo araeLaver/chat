@@ -103,26 +103,45 @@ export function ChatRoomScreen({route, navigation}: Props) {
   }, [roomId, joinRoom, leaveRoom, setMessages]);
 
   const handleSend = useCallback(
-    (content: string) => {
-      if (!content.trim() || !user) return;
+    async (content: string) => {
+      const trimmed = content.trim();
+      if (!trimmed || !user) return;
 
-      const message: ChatMessage = {
+      const tempId = -Date.now();
+      const optimisticMessage: ChatMessage & {isMine?: boolean} = {
+        id: tempId,
         type: 'message',
-        sender: user.username,
-        content: content.trim(),
+        sender: user.displayName || user.username,
+        content: trimmed,
         timestamp: new Date().toISOString(),
         roomId,
         userId: user.id,
+        isMine: true,
       };
 
-      sendMessage(message);
-      addMessage(roomId, message);
+      addMessage(roomId, optimisticMessage);
+      sendMessage(optimisticMessage);
 
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({animated: true});
       }, 100);
+
+      try {
+        const saved = await messagesApi.sendMessage(roomId, trimmed);
+        const latest = useChatStore.getState().messages.get(roomId) || [];
+        setMessages(
+          roomId,
+          latest.map(m =>
+            m.id === tempId
+              ? {...saved, sender: user.displayName || user.username, userId: user.id, isMine: true}
+              : m,
+          ),
+        );
+      } catch (error) {
+        console.error('Failed to persist message:', error);
+      }
     },
-    [roomId, user, sendMessage, addMessage],
+    [roomId, user, sendMessage, addMessage, setMessages],
   );
 
   const handleTyping = useCallback(
@@ -172,8 +191,13 @@ export function ChatRoomScreen({route, navigation}: Props) {
   );
 
   const handleMessageLongPress = useCallback(
-    (message: ChatMessage) => {
-      if (message.sender === user?.username) {
+    (message: ChatMessage & {isMine?: boolean}) => {
+      const isOwn =
+        message.isMine === true ||
+        (Boolean(user?.id) && message.userId === user?.id) ||
+        message.sender === user?.username ||
+        (Boolean(user?.displayName) && message.sender === user?.displayName);
+      if (isOwn) {
         Alert.alert('메시지 삭제', '이 메시지를 삭제할까요?', [
           {text: '취소', style: 'cancel'},
           {
@@ -214,8 +238,12 @@ export function ChatRoomScreen({route, navigation}: Props) {
   );
 
   const renderMessage = useCallback(
-    ({item}: {item: ChatMessage}) => {
-      const isOwn = item.sender === user?.username;
+    ({item}: {item: ChatMessage & {isMine?: boolean}}) => {
+      const isOwn =
+        item.isMine === true ||
+        (Boolean(user?.id) && item.userId === user?.id) ||
+        item.sender === user?.username ||
+        (Boolean(user?.displayName) && item.sender === user?.displayName);
       return (
         <MessageBubble
           message={item}
@@ -226,7 +254,7 @@ export function ChatRoomScreen({route, navigation}: Props) {
         />
       );
     },
-    [user?.username, handleMessageLongPress],
+    [user?.id, user?.username, user?.displayName, handleMessageLongPress],
   );
 
   if (isLoadingHistory) {
