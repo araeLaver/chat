@@ -39,18 +39,16 @@ apiClient.interceptors.response.use(
   (error: AxiosError<{message?: string; error?: string}>) => {
     const status = error.response?.status;
 
-    // 401 Unauthorized - Logout
-    if (status === 401) {
+    // 401 / 403 Auth failure - Reset stale session cleanly instead of trapping user
+    if (status === 401 || status === 403) {
       const authStore = useAuthStore.getState();
       if (authStore.isAuthenticated) {
         authStore.logout();
-        Alert.alert('세션 만료', '세션이 만료되었습니다. 다시 로그인해주세요.');
+        Alert.alert(
+          '다시 로그인해 주세요',
+          '세션이 만료되었거나 변경되었습니다. 1초 게스트로 다시 시작해 주세요.',
+        );
       }
-    }
-
-    // 403 Forbidden
-    if (status === 403) {
-      Alert.alert('권한 없음', '권한이 없습니다.');
     }
 
     // 429 Too Many Requests
